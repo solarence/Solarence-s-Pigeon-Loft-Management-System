@@ -1,0 +1,13 @@
+services:
+  pigeon-loft:
+    build: .
+    container_name: pigeon-loft
+    restart: unless-stopped
+    ports:
+      - "8020:8080"        # host:container
+    environment:
+      - PORT=8080
+      # Set to "true" ONLY if you serve this over HTTPS (e.g. behind a reverse proxy)
+      - COOKIE_SECURE=false
+    volumes:
+      - ./data:/app/data   # birds, settings, uploads and password live here

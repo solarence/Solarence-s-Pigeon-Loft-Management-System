@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pigeon Loft & Pedigree Manager</title>
+  <style>
+    /* ==========================================================================
+       EASY-TO-EDIT GLOBAL CSS VARIABLES (Theme & Layout)
+       ========================================================================== */
+    :root {
+      --primary: #1b4965;
+      --primary-light: #2c6e91;
+      --accent: #e07a5f;
+      --cock-color: #1d6fa5;
+      --cock-bg: #e6f2fa;
+      --hen-color: #b53864;
+      --hen-bg: #fcebf1;
+      --unknown-color: #5c677d;
+      --unknown-bg: #eef0f4;
+      --bg: #f4f6f8;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #dce3ea;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    /* Header / Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--primary); color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .topbar-row {
+      max-width: 960px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; }
+    .brand-title { font-size: 1.12rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.72rem; font-weight: 600; padding: 3px 8px;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #e2e8f0; white-space: nowrap;
+    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+    .sync-badge.server .sync-dot { background: #4ade80; }
+    .sync-badge.saving .sync-dot { background: #facc15; }
+    .sync-badge.error .sync-dot { background: #f87171; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff; border-radius: 10px; min-width: 40px; height: 40px; padding: 0 12px;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover, .icon-btn:active { background: rgba(255, 255, 255, 0.26); }
+    .icon-btn.primary-plus { background: var(--accent); border-color: var(--accent); font-size: 1.35rem; font-weight: 700; padding: 0 14px; }
+    .search-bar-wrap { max-width: 960px; margin: 10px auto 0; display: none; }
+    .search-bar-wrap.open { display: flex; gap: 8px; }
+    .search-input { flex: 1; padding: 10px 14px; border-radius: 10px; border: none; font-size: 1rem; outline: none; color: var(--text); background: #fff; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+    /* Filter Chips & Stats */
+    .roster-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .filter-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card-bg); color: var(--text);
+      padding: 6px 13px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .roster-count { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+
+    /* Bird List Cards */
+    .bird-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) { .bird-list { grid-template-columns: repeat(2, 1fr); } }
+    .bird-card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: var(--shadow); cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .bird-card:hover { border-color: var(--primary-light); transform: translateY(-1px); }
+    .bird-thumb {
+      width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
+      background: #e2e8f0; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; color: #94a3b8;
+    }
+    .bird-card-body { flex: 1; min-width: 0; }
+    .bird-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .bird-ring { font-weight: 700; font-size: 1rem; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sex-badge { font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; flex-shrink: 0; }
+    .sex-Cock { background: var(--cock-bg); color: var(--cock-color); }
+    .sex-Hen { background: var(--hen-bg); color: var(--hen-color); }
+    .sex-Unknown { background: var(--unknown-bg); color: var(--unknown-color); }
+    .bird-name { font-size: 0.92rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bird-meta { font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-bg); color: var(--text);
+      font-size: 0.94rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .btn-sm { padding: 6px 11px; font-size: 0.84rem; }
+
+    /* Bird Profile Page */
+    .profile-card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .hero-photo-wrap {
+      width: 100%; max-height: 360px; background: #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+    }
+    .hero-photo-wrap img {
+      width: 100%; max-height: 360px; object-fit: contain;
+      background: #1e293b; cursor: zoom-in;
+    }
+    .hero-placeholder { padding: 48px 20px; text-align: center; color: var(--text-muted); font-size: 0.95rem; }
+    .photo-strip {
+      display: flex; gap: 8px; padding: 10px 16px;
+      background: #f8fafc; border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .photo-strip img {
+      width: 60px; height: 60px; object-fit: cover;
+      border-radius: 8px; border: 2px solid transparent;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .photo-strip img.active { border-color: var(--primary); }
+    .profile-header {
+      padding: 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .profile-title-group h1 { margin: 0; font-size: 1.35rem; color: var(--primary); }
+    .profile-subtitle { font-size: 0.95rem; color: var(--text-muted); margin-top: 2px; }
+    .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr; padding: 16px; gap: 12px; }
+    @media (min-width: 600px) { .info-grid { grid-template-columns: repeat(2, 1fr); } }
+    .info-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .info-label {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--text-muted); margin-bottom: 3px;
+    }
+    .info-value { font-size: 0.98rem; font-weight: 600; color: var(--text); word-break: break-word; }
+    .parent-link { color: var(--primary); text-decoration: underline; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .notes-box { grid-column: 1 / -1; white-space: pre-wrap; font-weight: 400; }
+    .former-owner-banner { grid-column: 1 / -1; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; }
+    .former-owner-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+    @media (min-width: 600px) { .former-owner-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Additional Documents Section */
+    .docs-section { padding: 16px; border-top: 1px solid var(--border); }
+    .docs-section h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    .docs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .doc-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #f8fafc; display: flex; flex-direction: column; }
+    .doc-card img { width: 100%; height: 110px; object-fit: cover; cursor: zoom-in; }
+    .doc-file-icon { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 2rem; background: #e2e8f0; color: var(--primary); }
+    .doc-caption {
+      padding: 8px; font-size: 0.78rem; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Form Styling */
+    .form-card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 600px) { .form-grid { grid-template-columns: repeat(2, 1fr); } .span-2 { grid-column: 1 / -1; } }
+    .subpanel-box { grid-column: 1 / -1; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .subpanel-title { font-size: 0.88rem; font-weight: 700; color: var(--primary); margin: 0 0 12px; }
+    .field-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: var(--text); }
+    .field-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
+    .field-group input[type="text"],
+    .field-group input[type="date"],
+    .field-group input[type="number"],
+    .field-group input[type="time"],
+    .field-group select,
+    .field-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 1rem; font-family: inherit;
+      background: #fff; color: var(--text);
+    }
+    .field-group textarea { min-height: 90px; resize: vertical; }
+    .media-preview-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .media-thumb-item {
+      position: relative; width: 84px; height: 84px; border-radius: 8px;
+      border: 1px solid var(--border); overflow: hidden; background: #f1f5f9;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; text-align: center; padding: 4px;
+    }
+    .media-thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+    .remove-media-btn {
+      position: absolute; top: 3px; right: 3px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: rgba(185, 28, 28, 0.9);
+      color: #fff; font-weight: 700; cursor: pointer; font-size: 0.75rem; line-height: 1;
+    }
+
+    /* Settings & Code Blocks */
+    .code-box {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem; overflow-x: auto; white-space: pre; margin-top: 8px;
+    }
+
+    /* Competition Win Badges */
+    .win-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 0.7rem; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap;
+      border: 1px solid transparent; margin-right: 2px;
+    }
+
+    /* Event History */
+    .event-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .event-actions h3 { margin: 0; }
+    .event-list { display: flex; flex-direction: column; gap: 10px; }
+    .event-item {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; background: #f8fafc;
+    }
+    .event-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .event-type { font-weight: 800; font-size: 0.92rem; color: var(--primary); }
+    .event-date { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
+    .event-detail { font-size: 0.85rem; color: var(--text); margin-top: 2px; word-break: break-word; }
+    .event-detail strong { color: var(--text-muted); font-weight: 700; }
+
+    @keyframes flash-bg {
+      0%, 100% { background: #f8fafc; border-color: var(--border); box-shadow: none; }
+      50% { background: #fef3c7; border-color: #fcd34d; box-shadow: 0 0 0 4px rgba(252, 211, 77, 0.45); }
+    }
+    .event-item.flash { animation: flash-bg 0.7s ease-in-out 4; }
+
+    /* Add Event Modal */
+    .modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+      z-index: 900; display: none; align-items: flex-start; justify-content: center;
+      padding: 16px; overflow-y: auto;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--card-bg); border-radius: var(--radius);
+      width: 100%; max-width: 640px; margin: auto;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      background: var(--card-bg); border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.05rem; color: var(--primary); }
+    .modal-close {
+      background: #eef2f7; border: none; border-radius: 8px;
+      width: 32px; height: 32px; font-size: 1rem; font-weight: 700;
+      cursor: pointer; color: var(--text); flex-shrink: 0;
+    }
+    .modal-body { padding: 16px; }
+    .modal-body .form-grid { gap: 12px; }
+    .modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--border); }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+    .lightbox-close {
+      position: absolute; top: 16px; right: 16px; background: #fff;
+      color: #0f172a; border: none; border-radius: 999px;
+      width: 40px; height: 40px; font-size: 1.2rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); z-index: 500; display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand" onclick="navigate('list')">
+        <span style="font-size:1.4rem;">🕊️</span>
+        <span class="brand-title" id="headerLoftTitle">My Pigeon Loft</span>
+        <span class="sync-badge" id="syncBadge" title="Storage status">
+          <span class="sync-dot"></span>
+          <span id="syncText">Connecting...</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="searchToggleBtn" onclick="toggleSearch()" title="Search Birds">🔍</button>
+        <button class="icon-btn" onclick="navigate('settings')" title="Loft Settings & Rules">⚙️</button>
+        <button class="icon-btn primary-plus" onclick="navigate('new')" title="Add New Bird">+</button>
+      </div>
+    </div>
+    <div class="search-bar-wrap" id="searchBarWrap">
+      <input type="search" id="searchInput" class="search-input"
+        placeholder="Search band/ring, name, loft, strain, colour, sire, dam..."
+        oninput="handleSearchInput(this.value)" />
+      <button class="icon-btn" onclick="clearSearch()">Clear</button>
+    </div>
+  </header>
+
+  <main class="container" id="app"></main>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <img id="lightboxImg" src="" alt="Full view" />
+  </div>
+
+  <div class="modal" id="eventModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="eventModalTitle">Add Event</h3>
+        <button class="modal-close" onclick="closeEventModal()">✕</button>
+      </div>
+      <div class="modal-body" id="eventModalBody"></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeEventModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEvent()">💾 Save Event</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       EASY-TO-EDIT GLOBAL CONFIGURATION & RULES
+       ========================================================================== */
+    const EVENT_TYPES = ["Acquired", "Feed Change", "Health Update", "Movement", "Training", "Competition", "Deaccession"];
+
+    const DEFAULT_LOFT_CONFIG = {
+      loftName: "My Pigeon Loft",
+      unknownParentPlaceholder: "?",
+      autoCreateParents: true,
+      defaultSexForNewBird: "Cock",
+      defaultLivingStatus: "Yes",
+      defaultOwnedStatus: "Yes",
+      sexOptions: ["Cock", "Hen"],
+      livingOptions: ["Yes", "No", "Unsure"],
+      ownedOptions: ["Yes", "No"],
+      pedigreeGenerations: 4,
+      sortBy: "updatedAt_desc",
+      showStrainOnCards: true,
+      showColourOnCards: true,
+      themePrimaryColor: "#1b4965",
+      themeAccentColor: "#e07a5f",
+      showDeaccessionedBirds: false,
+      defaultEventType: "Acquired",
+      eventLogDefaultFilter: "ALL"
+    };
+
+    /* ==========================================================================
+       APPLICATION STATE
+       ========================================================================== */
+    let config = { ...DEFAULT_LOFT_CONFIG };
+    let birds = [];
+    let storageMode = "detecting";
+    let searchQuery = "";
+    let sexFilter = "ALL";
+    let activePhotoIndex = 0;
+    let eventFilter = "ALL";
+    let lastProfileBirdId = null;
+    let formState = null;
+
+    /* ==========================================================================
+       INDEXEDDB FALLBACK
+       ========================================================================== */
+    const IDB_NAME = "PigeonLoftOfflineDB";
+    const IDB_VERSION = 1;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("state")) db.createObjectStore("state");
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("state", "readonly");
+        const req = tx.objectStore("state").get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, val) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("state", "readwrite");
+        tx.objectStore("state").put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    /* ==========================================================================
+       STORAGE & AUTO-SYNC LAYER
+       ========================================================================== */
+    function updateSyncBadge(mode, text) {
+      const badge = document.getElementById("syncBadge");
+      const label = document.getElementById("syncText");
+      badge.className = "sync-badge " + mode;
+      label.textContent = text;
+    }
+
+    async function initStorage() {
+      try {
+        const res = await fetch("/api/data", { cache: "no-store" });
+        if (!res.ok) throw new Error("API unavailable");
+        const payload = await res.json();
+        storageMode = "server";
+        config = { ...DEFAULT_LOFT_CONFIG, ...(payload.settings || {}) };
+        birds = Array.isArray(payload.birds) ? payload.birds : [];
+        updateSyncBadge("server", "Docker JSON");
+      } catch (err) {
+        storageMode = "local";
+        const savedCfg = await idbGet("settings");
+        const savedBirds = await idbGet("birds");
+        config = { ...DEFAULT_LOFT_CONFIG, ...(savedCfg || {}) };
+        birds = Array.isArray(savedBirds) ? savedBirds : [];
+        updateSyncBadge("local", "Local Browser");
+      }
+      applyThemeAndTitle();
+    }
+
+    async function persistData() {
+      applyThemeAndTitle();
+      if (storageMode === "server") {
+        updateSyncBadge("saving", "Saving JSON...");
+        try {
+          const res = await fetch("/api/data", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ birds, settings: config })
+          });
+          if (!res.ok) throw new Error("Save failed");
+          updateSyncBadge("server", "Docker JSON");
+        } catch (err) {
+          updateSyncBadge("error", "Save Error");
+          showToast("Failed to save JSON to server.");
+        }
+      } else {
+        await idbSet("birds", birds);
+        await idbSet("settings", config);
+        updateSyncBadge("local", "Local Browser");
+      }
+    }
+
+    async function uploadMediaFile(file, birdId) {
+      if (storageMode === "server") {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("birdId", birdId || "bird");
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        if (!res.ok) throw new Error("File upload failed");
+        const data = await res.json();
+        return { name: file.name, type: file.type || "application/octet-stream", url: data.url };
+      } else {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            name: file.name, type: file.type || "application/octet-stream", url: reader.result
+          });
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+    }
+
+    async function deleteServerUploadIfNeeded(url) {
+      if (storageMode === "server" && typeof url === "string" && url.startsWith("/uploads/")) {
+        try {
+          await fetch("/api/upload", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url })
+          });
+        } catch (_) {}
+      }
+    }
+
+    function applyThemeAndTitle() {
+      document.title = config.loftName || "Pigeon Loft";
+      document.getElementById("headerLoftTitle").textContent = config.loftName || "Pigeon Loft";
+      document.documentElement.style.setProperty("--primary", config.themePrimaryColor || "#1b4965");
+      document.documentElement.style.setProperty("--accent", config.themeAccentColor || "#e07a5f");
+    }
+
+    /* ==========================================================================
+       AGE & DATE HELPERS
+       ========================================================================== */
+    function parseIsoDateParts(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return null;
+      const m = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+    }
+
+    function daysInMonth(year, month1Based) { return new Date(year, month1Based, 0).getDate(); }
+
+    function calculateAgeYMD(dobStr, endDateStr) {
+      const birth = parseIsoDateParts(dobStr);
+      if (!birth) return null;
+      let end;
+      if (endDateStr) end = parseIsoDateParts(endDateStr);
+      if (!end) {
+        const now = new Date();
+        end = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+      }
+      let years = end.year - birth.year;
+      let months = end.month - birth.month;
+      let days = end.day - birth.day;
+      if (days < 0) {
+        months -= 1;
+        const prevMonth = end.month === 1 ? 12 : end.month - 1;
+        const prevYear = end.month === 1 ? end.year - 1 : end.year;
+        days += daysInMonth(prevYear, prevMonth);
+      }
+      if (months < 0) { years -= 1; months += 12; }
+      if (years < 0 || (years === 0 && months < 0) || (years === 0 && months === 0 && days < 0)) {
+        return "0 years, 0 months, 0 days";
+      }
+      const yLabel = years === 1 ? "year" : "years";
+      const mLabel = months === 1 ? "month" : "months";
+      const dLabel = days === 1 ? "day" : "days";
+      return `${years} ${yLabel}, ${months} ${mLabel}, ${days} ${dLabel}`;
+    }
+
+    function getBirdAgeDisplay(bird) {
+      if (!bird || !bird.dob) return "—";
+      const isNotOwned = (bird.owned || "Yes") === "No";
+      const cutoffDate = isNotOwned && bird.relinquishedDate ? bird.relinquishedDate : null;
+      const ymd = calculateAgeYMD(bird.dob, cutoffDate);
+      if (!ymd) return bird.dob;
+      return cutoffDate ? `${ymd} (to ${cutoffDate})` : ymd;
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function formatDateForPrint(isoStr) {
+      if (!isoStr) return "";
+      const datePart = String(isoStr).split('T')[0];
+      const parts = datePart.split('-');
+      if (parts.length === 3) {
+        return parseInt(parts[2], 10) + '/' + parseInt(parts[1], 10) + '/' + parts[0];
+      }
+      return isoStr;
+    }
+
+    /* ==========================================================================
+       BIRD & PARENT LINKING HELPERS
+       ========================================================================== */
+    function generateId() {
+      return "bird_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getUnknownMarker() { return (config.unknownParentPlaceholder || "?").trim() || "?"; }
+    function findBirdById(id) { return birds.find((b) => b.id === id) || null; }
+
+    function isBirdVisibleInRoster(bird) {
+      if (!bird) return false;
+      const owned = (bird.owned || config.defaultOwnedStatus || "Yes") === "Yes";
+      return owned || !!config.showDeaccessionedBirds;
+    }
+
+    function findBirdByRingOrName(query) {
+      const q = (query || "").trim().toLowerCase();
+      const unk = getUnknownMarker().toLowerCase();
+      if (!q || q === unk) return null;
+      return (
+        birds.find((b) => (b.ring || "").trim().toLowerCase() === q) ||
+        birds.find((b) => (b.name || "").trim().toLowerCase() === q) || null
+      );
+    }
+
+    function ensureParentRecord(rawInput, expectedSex) {
+      const unk = getUnknownMarker();
+      const cleaned = (rawInput || "").trim();
+      if (!cleaned || cleaned === unk) return { label: unk, id: null };
+      const existing = findBirdByRingOrName(cleaned);
+      if (existing) return { label: existing.ring || existing.name || cleaned, id: existing.id };
+      if (!config.autoCreateParents) return { label: cleaned, id: null };
+
+      const newParent = {
+        id: generateId(), ring: cleaned, name: "", sex: expectedSex, loft: "",
+        living: config.defaultLivingStatus || "Yes",
+        owned: config.defaultOwnedStatus || "Yes",
+        owner: "", salePrice: "", relinquishedDate: "", formerOwnerNotes: "",
+        strain: "", colour: "", dob: "",
+        sire: unk, sireId: null, dam: unk, damId: null,
+        notes: "", photos: [], documents: [], events: [],
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      };
+      birds.push(newParent);
+      return { label: newParent.ring, id: newParent.id };
+    }
+
+    function resolveParentBird(bird, role) {
+      if (!bird) return null;
+      const idField = role === "sire" ? bird.sireId : bird.damId;
+      const textField = role === "sire" ? bird.sire : bird.dam;
+      if (idField) {
+        const byId = findBirdById(idField);
+        if (byId) return byId;
+      }
+      return findBirdByRingOrName(textField);
+    }
+
+    function formatBirdLabel(bird) {
+      if (!bird) return getUnknownMarker();
+      if (bird.ring && bird.name) return `${bird.ring} (${bird.name})`;
+      return bird.ring || bird.name || getUnknownMarker();
+    }
+
+    function openPedigreePage(birdId) {
+      window.open(`pedigree.html?id=${encodeURIComponent(birdId)}`, "_blank", "noopener");
+    }
+
+    /* ==========================================================================
+       ROUTING & NAVIGATION
+       ========================================================================== */
+    function navigate(view, param = "") {
+      activePhotoIndex = 0;
+      if (view === "list") window.location.hash = "";
+      else if (view === "new") window.location.hash = "#new";
+      else if (view === "settings") window.location.hash = "#settings";
+      else if (view === "bird") window.location.hash = `#bird/${encodeURIComponent(param)}`;
+      else if (view === "edit") window.location.hash = `#edit/${encodeURIComponent(param)}`;
+      renderRoute();
+      window.scrollTo(0, 0);
+    }
+
+    function renderRoute() {
+      const hash = window.location.hash || "";
+      if (hash === "#new") renderBirdForm(null);
+      else if (hash === "#settings") renderSettings();
+      else if (hash.startsWith("#bird/")) renderBirdProfile(decodeURIComponent(hash.slice(6)));
+      else if (hash.startsWith("#edit/")) renderBirdForm(decodeURIComponent(hash.slice(6)));
+      else renderBirdList();
+    }
+
+    window.addEventListener("hashchange", renderRoute);
+
+    /* ==========================================================================
+       VIEW 1: BIRD LIST (HOME)
+       ========================================================================== */
+    function toggleSearch() {
+      const wrap = document.getElementById("searchBarWrap");
+      wrap.classList.toggle("open");
+      if (wrap.classList.contains("open")) document.getElementById("searchInput").focus();
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val;
+      if (window.location.hash !== "") navigate("list");
+      else renderBirdList();
+    }
+
+    function clearSearch() {
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      renderBirdList();
+    }
+
+    function setSexFilter(filter) { sexFilter = filter; renderBirdList(); }
+
+    function getSortedFilteredBirds() {
+      const q = searchQuery.trim().toLowerCase();
+      let list = birds.filter((b) => {
+        if (!isBirdVisibleInRoster(b)) return false;
+        if (sexFilter !== "ALL" && b.sex !== sexFilter) return false;
+        if (!q) return true;
+        const haystack = [
+          b.ring, b.name, b.loft, b.living, b.owned, b.owner,
+          b.strain, b.colour, b.sex, b.sire, b.dam, b.notes
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+
+      list.sort((a, b) => {
+        if (config.sortBy === "ring_asc") return (a.ring || "").localeCompare(b.ring || "", undefined, { numeric: true });
+        if (config.sortBy === "name_asc") return (a.name || a.ring || "").localeCompare(b.name || b.ring || "");
+        if (config.sortBy === "dob_desc") return (b.dob || "").localeCompare(a.dob || "");
+        return (b.updatedAt || "").localeCompare(a.updatedAt || "");
+      });
+
+      return list;
+    }
+
+    function renderBirdList() {
+      const app = document.getElementById("app");
+      const filtered = getSortedFilteredBirds();
+      const rosterCount = birds.filter(isBirdVisibleInRoster).length;
+
+      const chipsHtml = ["ALL", ...(config.sexOptions || ["Cock", "Hen"])]
+        .map((opt) => {
+          const label = opt === "ALL" ? `All (${rosterCount})` : `${opt}s`;
+          return `<button class="chip ${sexFilter === opt ? "active" : ""}" onclick="setSexFilter('${escapeHtml(opt)}')">${escapeHtml(label)}</button>`;
+        }).join("");
+
+      let cardsHtml = "";
+      if (filtered.length === 0) {
+        cardsHtml = `
+          <div class="profile-card" style="padding:36px 20px; text-align:center;">
+            <div style="font-size:2.4rem; margin-bottom:8px;">🕊️</div>
+            <h3 style="margin:0 0 6px;">No birds found</h3>
+            <p style="color:var(--text-muted); margin:0 0 16px;">
+              ${birds.length === 0 ? "Tap the + button at the top to add your first pigeon." : "Try clearing your search or filter."}
+            </p>
+            <button class="btn btn-primary" onclick="navigate('new')">+ Add First Bird</button>
+          </div>
+        `;
+      } else {
+        cardsHtml = `<div class="bird-list">` + filtered.map((b) => {
+          const thumb = b.photos && b.photos.length > 0
+            ? `<img class="bird-thumb" src="${escapeAttr(b.photos[0].url)}" alt="Bird photo" loading="lazy" />`
+            : `<div class="bird-thumb">🕊️</div>`;
+
+          const metaParts = [];
+          if (b.loft) metaParts.push(`Loft: ${b.loft}`);
+          if (config.showStrainOnCards && b.strain) metaParts.push(b.strain);
+          if (config.showColourOnCards && b.colour) metaParts.push(b.colour);
+          if (b.dob) metaParts.push(`DOB: ${b.dob}`);
+          if ((b.owned || config.defaultOwnedStatus || "Yes") === "No") metaParts.push("Not Owned");
+
+          const sexClass = b.sex === "Cock" ? "sex-Cock" : b.sex === "Hen" ? "sex-Hen" : "sex-Unknown";
+
+          return `
+            <div class="bird-card" onclick="navigate('bird', '${escapeAttr(b.id)}')">
+              ${thumb}
+              <div class="bird-card-body">
+                <div class="bird-card-top">
+                  <span class="bird-ring">${escapeHtml(b.ring || "No Ring")}</span>
+                  <span class="sex-badge ${sexClass}">${escapeHtml(b.sex || "?")}</span>
+                </div>
+                <div class="bird-name">${escapeHtml(b.name || "—")}</div>
+                <div class="bird-meta">${escapeHtml(metaParts.join(" • ") || "Tap to view details")}</div>
+              </div>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      }
+
+      app.innerHTML = `
+        <div class="roster-controls">
+          <div class="filter-chips">${chipsHtml}</div>
+          <div class="roster-count">Showing ${filtered.length} of ${rosterCount}</div>
+        </div>
+        ${cardsHtml}
+      `;
+    }
+
+    /* ==========================================================================
+       VIEW 2: BIRD PROFILE
+       ========================================================================== */
+    function setActivePhoto(idx) { activePhotoIndex = idx; renderRoute(); }
+    function setEventFilter(f) { eventFilter = f; renderRoute(); }
+
+    function renderBirdProfile(id) {
+      const app = document.getElementById("app");
+      const bird = findBirdById(id);
+
+      if (lastProfileBirdId !== id) {
+        eventFilter = config.eventLogDefaultFilter || "ALL";
+        lastProfileBirdId = id;
+      }
+
+      if (!bird) {
+        app.innerHTML = `
+          <div class="profile-card" style="padding:24px; text-align:center;">
+            <h3>Bird not found</h3>
+            <button class="btn btn-primary" onclick="navigate('list')">← Back to Loft</button>
+          </div>
+        `;
+        return;
+      }
+
+      const unk = getUnknownMarker();
+      const photos = bird.photos || [];
+      const docs = bird.documents || [];
+      const safeIdx = Math.min(activePhotoIndex, Math.max(0, photos.length - 1));
+
+      let heroHtml = `<div class="hero-placeholder">🕊️ No photo uploaded yet</div>`;
+      if (photos.length > 0) {
+        heroHtml = `<img src="${escapeAttr(photos[safeIdx].url)}" alt="Bird photo" onclick="openLightbox('${escapeAttr(photos[safeIdx].url)}')" />`;
+      }
+
+      let stripHtml = "";
+      if (photos.length > 1) {
+        stripHtml = `<div class="photo-strip">` + photos.map((p, i) => `
+          <img src="${escapeAttr(p.url)}" class="${i === safeIdx ? "active" : ""}" onclick="setActivePhoto(${i})" />
+        `).join("") + `</div>`;
+      }
+
+      const sireBird = resolveParentBird(bird, "sire");
+      const damBird = resolveParentBird(bird, "dam");
+
+      const sireDisplay = sireBird
+        ? `<span class="parent-link" onclick="navigate('bird', '${escapeAttr(sireBird.id)}')">♂ ${escapeHtml(formatBirdLabel(sireBird))}</span>`
+        : escapeHtml(bird.sire || unk);
+
+      const damDisplay = damBird
+        ? `<span class="parent-link" onclick="navigate('bird', '${escapeAttr(damBird.id)}')">♀ ${escapeHtml(formatBirdLabel(damBird))}</span>`
+        : escapeHtml(bird.dam || unk);
+
+      const ownedVal = bird.owned || config.defaultOwnedStatus || "Yes";
+      const livingVal = bird.living || config.defaultLivingStatus || "Yes";
+      const ageText = getBirdAgeDisplay(bird);
+
+      let formerOwnerHtml = "";
+      if (ownedVal === "No") {
+        formerOwnerHtml = `
+          <div class="former-owner-banner">
+            <div class="info-label" style="color:#92400e;">Not Owned — Transfer / Sale Details</div>
+            <div class="former-owner-grid">
+              <div><div class="info-label">Owner</div><div class="info-value">${escapeHtml(bird.owner || "—")}</div></div>
+              <div><div class="info-label">Sale Price</div><div class="info-value">${escapeHtml(bird.salePrice || "—")}</div></div>
+              <div><div class="info-label">Relinquished From Possession</div><div class="info-value">${escapeHtml(bird.relinquishedDate || "—")}</div></div>
+              <div><div class="info-label">Transfer / Ownership Notes</div><div class="info-value" style="font-weight:400; white-space:pre-wrap;">${escapeHtml(bird.formerOwnerNotes || "—")}</div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      let docsHtml = `<p style="color:var(--text-muted); margin:0; font-size:0.9rem;">No additional documents uploaded.</p>`;
+      if (docs.length > 0) {
+        docsHtml = `<div class="docs-grid">` + docs.map((doc) => {
+          const isImg = (doc.type || "").startsWith("image/") || /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.url || "");
+          if (isImg) {
+            return `<div class="doc-card">
+                <img src="${escapeAttr(doc.url)}" alt="${escapeAttr(doc.name)}" onclick="openLightbox('${escapeAttr(doc.url)}')" />
+                <div class="doc-caption" title="${escapeAttr(doc.name)}">${escapeHtml(doc.name || "Document")}</div>
+              </div>`;
+          }
+          return `<a class="doc-card" href="${escapeAttr(doc.url)}" target="_blank" rel="noopener" style="text-decoration:none; color:inherit;">
+              <div class="doc-file-icon">📄</div>
+              <div class="doc-caption" title="${escapeAttr(doc.name)}">${escapeHtml(doc.name || "Document")}</div>
+            </a>`;
+        }).join("") + `</div>`;
+      }
+
+      // Event history (filtered)
+      const allEvents = sortedEvents(bird);
+      const filteredEvents = eventFilter === "ALL" ? allEvents : allEvents.filter(ev => ev.type === eventFilter);
+      const eventFilterChips = ["ALL", ...EVENT_TYPES].map((t) => {
+        const label = t === "ALL" ? `All (${allEvents.length})` : `${t} (${allEvents.filter(e => e.type === t).length})`;
+        return `<button class="chip ${eventFilter === t ? "active" : ""}" onclick="setEventFilter('${escapeAttr(t)}')">${escapeHtml(label)}</button>`;
+      }).join("");
+
+      let eventsHtml = `<p style="color:var(--text-muted); margin:0; font-size:0.9rem;">No events recorded yet.</p>`;
+      if (filteredEvents.length > 0) {
+        eventsHtml = `<div class="event-list">` + filteredEvents.map((ev) => {
+          const rows = eventDetails(ev)
+            .map(([l, v]) => `<div class="event-detail"><strong>${escapeHtml(l)}:</strong> ${escapeHtml(v)}</div>`)
+            .join("");
+          return `<div class="event-item" id="event-${escapeAttr(ev.id)}">
+            <div class="event-item-head">
+              <span class="event-type">${escapeHtml(eventTitle(ev))}</span>
+              <span class="event-date">${escapeHtml(ev.date || "")}${ev.time ? " " + escapeHtml(ev.time) : ""}</span>
+            </div>
+            ${rows}
+          </div>`;
+        }).join("") + `</div>`;
+      } else if (allEvents.length > 0) {
+        eventsHtml = `<p style="color:var(--text-muted); margin:0; font-size:0.9rem;">No events match the current filter.</p>`;
+      }
+
+      const sexClass = bird.sex === "Cock" ? "sex-Cock" : bird.sex === "Hen" ? "sex-Hen" : "sex-Unknown";
+
+      app.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <button class="btn btn-sm" onclick="navigate('list')">← All Birds</button>
+        </div>
+
+        <div class="profile-card">
+          <div class="hero-photo-wrap">${heroHtml}</div>
+          ${stripHtml}
+
+          <div class="profile-header">
+            <div class="profile-title-group">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h1>${escapeHtml(bird.ring || "No Band/Ring")}</h1>
+                <span class="sex-badge ${sexClass}">${escapeHtml(bird.sex || unk)}</span>
+                ${winBadgesHtml(bird)}
+              </div>
+              <div class="profile-subtitle">${escapeHtml(bird.name || "")}</div>
+            </div>
+
+            <div class="profile-actions">
+              <button class="btn btn-accent" onclick="openEventModal('${escapeAttr(bird.id)}')">📋 Add Event</button>
+              <button class="btn btn-primary" onclick="openPedigreePage('${escapeAttr(bird.id)}')">🌳 Display Pedigree</button>
+              <button class="btn btn-accent" onclick="navigate('edit', '${escapeAttr(bird.id)}')">✏️ Edit</button>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item"><div class="info-label">Band / Ring</div><div class="info-value">${escapeHtml(bird.ring || unk)}</div></div>
+            <div class="info-item"><div class="info-label">Name / Alias</div><div class="info-value">${escapeHtml(bird.name || "—")}</div></div>
+            <div class="info-item"><div class="info-label">Sex</div><div class="info-value">${escapeHtml(bird.sex || unk)}</div></div>
+            <div class="info-item"><div class="info-label">Date of Birth</div><div class="info-value">${escapeHtml(bird.dob || "—")}</div></div>
+            <div class="info-item"><div class="info-label">Age (Years, Months, Days)</div><div class="info-value">${escapeHtml(ageText)}</div></div>
+            <div class="info-item"><div class="info-label">Loft</div><div class="info-value">${escapeHtml(bird.loft || "—")}</div></div>
+            <div class="info-item"><div class="info-label">Living?</div><div class="info-value">${escapeHtml(livingVal)}</div></div>
+            <div class="info-item"><div class="info-label">I Own This Bird?</div><div class="info-value">${escapeHtml(ownedVal)}</div></div>
+            <div class="info-item"><div class="info-label">Strain</div><div class="info-value">${escapeHtml(bird.strain || "—")}</div></div>
+            <div class="info-item"><div class="info-label">Colour</div><div class="info-value">${escapeHtml(bird.colour || "—")}</div></div>
+            <div class="info-item"><div class="info-label">Sire (Father)</div><div class="info-value">${sireDisplay}</div></div>
+            <div class="info-item"><div class="info-label">Dam (Mother)</div><div class="info-value">${damDisplay}</div></div>
+            ${formerOwnerHtml}
+            <div class="info-item notes-box">
+              <div class="info-label">Notes</div>
+              <div class="info-value" style="font-weight:400;">${escapeHtml(bird.notes || "No notes recorded.")}</div>
+            </div>
+          </div>
+
+          <div class="docs-section">
+            <h3>Additional Documents</h3>
+            ${docsHtml}
+          </div>
+
+          <div class="docs-section">
+            <div class="event-actions">
+              <h3>Event History</h3>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="openEventModal('${escapeAttr(bird.id)}')">+ Add Event</button>
+                <button class="btn btn-sm" onclick="printEventLog('${escapeAttr(bird.id)}')">🖨️ Print Report</button>
+              </div>
+            </div>
+            <div class="filter-chips" style="margin-bottom:12px;">${eventFilterChips}</div>
+            ${eventsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       VIEW 3: ADD / EDIT BIRD FORM
+       ========================================================================== */
+    function renderBirdForm(editId) {
+      const app = document.getElementById("app");
+      const existing = editId ? findBirdById(editId) : null;
+      const unk = getUnknownMarker();
+
+      if (!formState || formState.editingId !== (editId || "NEW")) {
+        formState = {
+          editingId: editId || "NEW",
+          id: existing ? existing.id : generateId(),
+          ring: existing ? existing.ring : "",
+          name: existing ? existing.name : "",
+          sex: existing ? existing.sex : (config.defaultSexForNewBird || "Cock"),
+          loft: existing ? (existing.loft || "") : "",
+          living: existing ? (existing.living || config.defaultLivingStatus || "Yes") : (config.defaultLivingStatus || "Yes"),
+          owned: existing ? (existing.owned || config.defaultOwnedStatus || "Yes") : (config.defaultOwnedStatus || "Yes"),
+          owner: existing ? (existing.owner || "") : "",
+          salePrice: existing ? (existing.salePrice || "") : "",
+          relinquishedDate: existing ? (existing.relinquishedDate || "") : "",
+          formerOwnerNotes: existing ? (existing.formerOwnerNotes || "") : "",
+          strain: existing ? existing.strain : "",
+          colour: existing ? existing.colour : "",
+          dob: existing ? existing.dob : "",
+          sire: existing && existing.sire !== unk ? existing.sire : "",
+          dam: existing && existing.dam !== unk ? existing.dam : "",
+          notes: existing ? existing.notes : "",
+          photos: existing ? JSON.parse(JSON.stringify(existing.photos || [])) : [],
+          documents: existing ? JSON.parse(JSON.stringify(existing.documents || [])) : [],
+          removedUrls: []
+        };
+      }
+
+      const sexOptionsHtml = (config.sexOptions || ["Cock", "Hen"])
+        .map((s) => `<option value="${escapeAttr(s)}" ${formState.sex === s ? "selected" : ""}>${escapeHtml(s)}</option>`).join("");
+      const livingOptionsHtml = (config.livingOptions || ["Yes", "No", "Unsure"])
+        .map((opt) => `<option value="${escapeAttr(opt)}" ${formState.living === opt ? "selected" : ""}>${escapeHtml(opt)}</option>`).join("");
+      const ownedOptionsHtml = (config.ownedOptions || ["Yes", "No"])
+        .map((opt) => `<option value="${escapeAttr(opt)}" ${formState.owned === opt ? "selected" : ""}>${escapeHtml(opt)}</option>`).join("");
+
+      const notOwnedSectionHtml = formState.owned === "No" ? `
+        <div class="subpanel-box">
+          <div class="subpanel-title">Ownership / Transfer Details (When "I Own This Bird?" is No)</div>
+          <div class="form-grid">
+            <div class="field-group"><label for="f_owner">Owner (Optional)</label>
+              <input type="text" id="f_owner" value="${escapeAttr(formState.owner)}" placeholder="New owner name or loft" oninput="formState.owner=this.value" /></div>
+            <div class="field-group"><label for="f_salePrice">Sale Price (Optional)</label>
+              <input type="text" id="f_salePrice" value="${escapeAttr(formState.salePrice)}" placeholder="e.g. $150" oninput="formState.salePrice=this.value" /></div>
+            <div class="field-group"><label for="f_relinquished">Relinquished From Possession (Optional)</label>
+              <input type="date" id="f_relinquished" value="${escapeAttr(formState.relinquishedDate)}" oninput="formState.relinquishedDate=this.value" /></div>
+            <div class="field-group"><label for="f_formerNotes">Transfer Notes (Optional)</label>
+              <input type="text" id="f_formerNotes" value="${escapeAttr(formState.formerOwnerNotes)}" placeholder="Sold, gifted, returned to breeder..." oninput="formState.formerOwnerNotes=this.value" /></div>
+          </div>
+        </div>
+      ` : "";
+
+      const datalistOptions = birds.filter((b) => b.id !== formState.id)
+        .map((b) => `<option value="${escapeAttr(b.ring || b.name)}">${escapeHtml(formatBirdLabel(b))}</option>`).join("");
+
+      const photoThumbs = formState.photos.map((p, idx) => `
+        <div class="media-thumb-item">
+          <img src="${escapeAttr(p.url)}" alt="Photo" />
+          <button type="button" class="remove-media-btn" onclick="removeFormMedia('photos', ${idx})">✕</button>
+        </div>`).join("");
+
+      const docThumbs = formState.documents.map((d, idx) => {
+        const isImg = (d.type || "").startsWith("image/") || /\.(jpg|jpeg|png|gif|webp)$/i.test(d.url || "");
+        return `<div class="media-thumb-item">
+            ${isImg ? `<img src="${escapeAttr(d.url)}" alt="Doc" />` : `<span>📄 ${escapeHtml(d.name)}</span>`}
+            <button type="button" class="remove-media-btn" onclick="removeFormMedia('documents', ${idx})">✕</button>
+          </div>`;
+      }).join("");
+
+      app.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <button class="btn btn-sm" onclick="${existing ? `navigate('bird', '${escapeAttr(existing.id)}')` : `navigate('list')`}">← Cancel</button>
+        </div>
+
+        <form class="form-card" onsubmit="handleSaveBird(event)">
+          <h2 style="margin:0 0 16px; color:var(--primary);">${existing ? "Edit Bird" : "Add New Bird"}</h2>
+
+          <datalist id="existingBirdsList">${datalistOptions}</datalist>
+
+          <div class="form-grid">
+            <div class="field-group"><label for="f_ring">Band / Ring</label>
+              <input type="text" id="f_ring" value="${escapeAttr(formState.ring)}" placeholder="e.g. AU 2026 1042" oninput="formState.ring=this.value" /></div>
+            <div class="field-group"><label for="f_name">Name / Alias</label>
+              <input type="text" id="f_name" value="${escapeAttr(formState.name)}" placeholder="e.g. Blue Baron" oninput="formState.name=this.value" /></div>
+            <div class="field-group"><label for="f_sex">Sex</label>
+              <select id="f_sex" onchange="formState.sex=this.value">${sexOptionsHtml}</select></div>
+            <div class="field-group"><label for="f_dob">Date of Birth</label>
+              <input type="date" id="f_dob" value="${escapeAttr(formState.dob)}" oninput="formState.dob=this.value" /></div>
+            <div class="field-group"><label for="f_loft">Loft</label>
+              <input type="text" id="f_loft" value="${escapeAttr(formState.loft)}" placeholder="e.g. Stock Loft A / Race Team" oninput="formState.loft=this.value" /></div>
+            <div class="field-group"><label for="f_living">Living?</label>
+              <select id="f_living" onchange="formState.living=this.value">${livingOptionsHtml}</select></div>
+            <div class="field-group span-2"><label for="f_owned">I Own This Bird?</label>
+              <select id="f_owned" onchange="formState.owned=this.value; renderBirdForm(formState.editingId === 'NEW' ? null : formState.editingId);">${ownedOptionsHtml}</select></div>
+            ${notOwnedSectionHtml}
+            <div class="field-group"><label for="f_strain">Strain</label>
+              <input type="text" id="f_strain" value="${escapeAttr(formState.strain)}" placeholder="e.g. Janssen / Van Loon" oninput="formState.strain=this.value" /></div>
+            <div class="field-group"><label for="f_colour">Colour</label>
+              <input type="text" id="f_colour" value="${escapeAttr(formState.colour)}" placeholder="e.g. Blue Bar / Chequer" oninput="formState.colour=this.value" /></div>
+            <div class="field-group"><label for="f_sire">Sire (Father)</label>
+              <input type="text" id="f_sire" list="existingBirdsList" value="${escapeAttr(formState.sire)}" placeholder="Leave blank for ${escapeAttr(unk)}" oninput="formState.sire=this.value" />
+              <div class="field-hint">Creates a new Cock record automatically if not already in loft.</div></div>
+            <div class="field-group"><label for="f_dam">Dam (Mother)</label>
+              <input type="text" id="f_dam" list="existingBirdsList" value="${escapeAttr(formState.dam)}" placeholder="Leave blank for ${escapeAttr(unk)}" oninput="formState.dam=this.value" />
+              <div class="field-hint">Creates a new Hen record automatically if not already in loft.</div></div>
+            <div class="field-group span-2"><label for="f_notes">Notes</label>
+              <textarea id="f_notes" placeholder="Race results, breeding pairings, health & loft notes..." oninput="formState.notes=this.value">${escapeHtml(formState.notes)}</textarea></div>
+            <div class="field-group span-2"><label>Photos (Image Upload)</label>
+              <input type="file" accept="image/*" multiple onchange="handleFileSelect(event, 'photos')" />
+              <div class="field-hint">Saved to <code>data/uploads/</code> on Docker. First photo is used as main profile picture.</div>
+              <div class="media-preview-list">${photoThumbs}</div></div>
+            <div class="field-group span-2"><label>Additional Documents (Pedigree Scans, Certificates, Photos)</label>
+              <input type="file" accept="image/*,application/pdf" multiple onchange="handleFileSelect(event, 'documents')" />
+              <div class="media-preview-list">${docThumbs}</div></div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+            ${existing ? `<button type="button" class="btn btn-danger" onclick="handleDeleteBird('${escapeAttr(existing.id)}')">🗑️ Delete Bird</button>` : `<div></div>`}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn" onclick="${existing ? `navigate('bird', '${escapeAttr(existing.id)}')` : `navigate('list')`}">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="saveBirdBtn">💾 Save Bird</button>
+            </div>
+          </div>
+        </form>
+      `;
+    }
+
+    async function handleFileSelect(event, targetKey) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      showToast(`Uploading ${files.length} file(s)...`);
+      for (const file of files) {
+        try {
+          const uploaded = await uploadMediaFile(file, formState.id);
+          formState[targetKey].push(uploaded);
+        } catch (err) {
+          showToast(`Failed to upload ${file.name}`);
+        }
+      }
+      renderBirdForm(formState.editingId === "NEW" ? null : formState.editingId);
+      showToast("Upload complete");
+    }
+
+    function removeFormMedia(targetKey, index) {
+      const removed = formState[targetKey].splice(index, 1)[0];
+      if (removed && removed.url) formState.removedUrls.push(removed.url);
+      renderBirdForm(formState.editingId === "NEW" ? null : formState.editingId);
+    }
+
+    async function handleSaveBird(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById("saveBirdBtn");
+      if (saveBtn) saveBtn.disabled = true;
+
+      const sireInfo = ensureParentRecord(formState.sire, "Cock");
+      const damInfo = ensureParentRecord(formState.dam, "Hen");
+
+      const now = new Date().toISOString();
+      const existingIdx = birds.findIndex((b) => b.id === formState.id);
+      const isOwned = (formState.owned || "Yes") === "Yes";
+
+      const record = {
+        id: formState.id,
+        ring: (formState.ring || "").trim(),
+        name: (formState.name || "").trim(),
+        sex: formState.sex || config.defaultSexForNewBird || "Cock",
+        loft: (formState.loft || "").trim(),
+        living: formState.living || config.defaultLivingStatus || "Yes",
+        owned: formState.owned || config.defaultOwnedStatus || "Yes",
+        owner: isOwned ? "" : (formState.owner || "").trim(),
+        salePrice: isOwned ? "" : (formState.salePrice || "").trim(),
+        relinquishedDate: isOwned ? "" : (formState.relinquishedDate || ""),
+        formerOwnerNotes: isOwned ? "" : (formState.formerOwnerNotes || "").trim(),
+        strain: (formState.strain || "").trim(),
+        colour: (formState.colour || "").trim(),
+        dob: formState.dob || "",
+        sire: sireInfo.label, sireId: sireInfo.id,
+        dam: damInfo.label, damId: damInfo.id,
+        notes: formState.notes || "",
+        photos: formState.photos || [],
+        documents: formState.documents || [],
+        events: existingIdx >= 0 ? (birds[existingIdx].events || []) : [],
+        createdAt: existingIdx >= 0 ? birds[existingIdx].createdAt : now,
+        updatedAt: now
+      };
+
+      if (existingIdx >= 0) birds[existingIdx] = record;
+      else birds.push(record);
+
+      for (const oldUrl of formState.removedUrls || []) await deleteServerUploadIfNeeded(oldUrl);
+
+      formState = null;
+      await persistData();
+      showToast("Bird saved!");
+      navigate("bird", record.id);
+    }
+
+    async function handleDeleteBird(id) {
+      const bird = findBirdById(id);
+      if (!bird) return;
+      if (!confirm(`Delete ${formatBirdLabel(bird)} permanently?`)) return;
+      for (const p of bird.photos || []) await deleteServerUploadIfNeeded(p.url);
+      for (const d of bird.documents || []) await deleteServerUploadIfNeeded(d.url);
+      birds = birds.filter((b) => b.id !== id);
+      formState = null;
+      await persistData();
+      showToast("Bird deleted");
+      navigate("list");
+    }
+
+    /* ==========================================================================
+       VIEW 4: GLOBAL SETTINGS
+       ========================================================================== */
+    function renderSettings() {
+      const app = document.getElementById("app");
+      const eventTypeOptions = EVENT_TYPES
+        .map((t) => `<option value="${t}" ${config.defaultEventType === t ? "selected" : ""}>${t}</option>`).join("");
+      const filterOptions = ["ALL", ...EVENT_TYPES]
+        .map((t) => `<option value="${t}" ${config.eventLogDefaultFilter === t ? "selected" : ""}>${t === "ALL" ? "All Types" : t}</option>`).join("");
+      const genOptions = [1,2,3,4,5,6,7,8]
+        .map((n) => `<option value="${n}" ${config.pedigreeGenerations === n ? "selected" : ""}>${n}</option>`).join("");
+
+      app.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <button class="btn btn-sm" onclick="navigate('list')">← Back to Loft</button>
+        </div>
+
+        <form class="form-card" onsubmit="handleSaveSettings(event)" style="margin-bottom:18px;">
+          <h2 style="margin:0 0 6px; color:var(--primary);">Global Loft Rules & Settings</h2>
+          <p style="margin:0 0 16px; color:var(--text-muted); font-size:0.88rem;">
+            Changes update <code>data/settings.json</code> on your Docker server automatically and apply across all bird pages.
+          </p>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label>Loft Name (Header & Pedigree Title)</label>
+              <input type="text" id="s_loftName" value="${escapeAttr(config.loftName)}" />
+            </div>
+            <div class="field-group">
+              <label>Unknown Parent Autofill Symbol</label>
+              <input type="text" id="s_unknown" value="${escapeAttr(config.unknownParentPlaceholder)}" />
+            </div>
+            <div class="field-group">
+              <label>Default Sex for New Birds</label>
+              <select id="s_defaultSex">
+                <option value="Cock" ${config.defaultSexForNewBird === "Cock" ? "selected" : ""}>Cock</option>
+                <option value="Hen" ${config.defaultSexForNewBird === "Hen" ? "selected" : ""}>Hen</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Default Living Status</label>
+              <select id="s_defaultLiving">
+                <option value="Yes" ${config.defaultLivingStatus === "Yes" ? "selected" : ""}>Yes</option>
+                <option value="No" ${config.defaultLivingStatus === "No" ? "selected" : ""}>No</option>
+                <option value="Unsure" ${config.defaultLivingStatus === "Unsure" ? "selected" : ""}>Unsure</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Default "I Own This Bird?" Status</label>
+              <select id="s_defaultOwned">
+                <option value="Yes" ${config.defaultOwnedStatus === "Yes" ? "selected" : ""}>Yes</option>
+                <option value="No" ${config.defaultOwnedStatus === "No" ? "selected" : ""}>No</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Roster Sort Order</label>
+              <select id="s_sortBy">
+                <option value="updatedAt_desc" ${config.sortBy === "updatedAt_desc" ? "selected" : ""}>Recently Updated First</option>
+                <option value="ring_asc" ${config.sortBy === "ring_asc" ? "selected" : ""}>Band / Ring (A → Z)</option>
+                <option value="name_asc" ${config.sortBy === "name_asc" ? "selected" : ""}>Name / Alias (A → Z)</option>
+                <option value="dob_desc" ${config.sortBy === "dob_desc" ? "selected" : ""}>Date of Birth (Newest First)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Auto-Create Sire & Dam Records</label>
+              <select id="s_autoCreate">
+                <option value="true" ${config.autoCreateParents ? "selected" : ""}>Enabled (Recommended)</option>
+                <option value="false" ${!config.autoCreateParents ? "selected" : ""}>Disabled (Text Only)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Primary Theme Colour</label>
+              <input type="text" id="s_primaryColor" value="${escapeAttr(config.themePrimaryColor)}" />
+            </div>
+            <div class="field-group">
+              <label>Accent Theme Colour</label>
+              <input type="text" id="s_accentColor" value="${escapeAttr(config.themeAccentColor)}" />
+            </div>
+            <div class="field-group">
+              <label>Show Deaccessioned Birds in Roster</label>
+              <select id="s_showDeaccessioned">
+                <option value="true" ${config.showDeaccessionedBirds ? "selected" : ""}>Yes (Show sold/lost/donated/etc.)</option>
+                <option value="false" ${!config.showDeaccessionedBirds ? "selected" : ""}>No (Hide them)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Show Strain on Bird Cards</label>
+              <select id="s_showStrain">
+                <option value="true" ${config.showStrainOnCards ? "selected" : ""}>Yes</option>
+                <option value="false" ${!config.showStrainOnCards ? "selected" : ""}>No</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Show Colour on Bird Cards</label>
+              <select id="s_showColour">
+                <option value="true" ${config.showColourOnCards ? "selected" : ""}>Yes</option>
+                <option value="false" ${!config.showColourOnCards ? "selected" : ""}>No</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Pedigree Generations to Display</label>
+              <select id="s_pedigreeGens">${genOptions}</select>
+            </div>
+            <div class="field-group">
+              <label>Default Event Type (Add Event Modal)</label>
+              <select id="s_defaultEventType">${eventTypeOptions}</select>
+            </div>
+            <div class="field-group">
+              <label>Event Log Default Filter</label>
+              <select id="s_eventLogFilter">${filterOptions}</select>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm" onclick="exportBackupJson()">⬇️ Export JSON</button>
+              <label class="btn btn-sm" style="margin:0; cursor:pointer;">
+                ⬆️ Import JSON
+                <input type="file" accept="application/json" style="display:none;" onchange="importBackupJson(event)" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">💾 Save Global Rules</button>
+          </div>
+        </form>
+
+        <div class="form-card">
+          <h3 style="margin:0 0 8px; color:var(--primary);">Live <code>settings.json</code> Preview</h3>
+          <div class="code-box">${escapeHtml(JSON.stringify(config, null, 2))}</div>
+        </div>
+      `;
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      config.loftName = document.getElementById("s_loftName").value.trim() || "My Pigeon Loft";
+      config.unknownParentPlaceholder = document.getElementById("s_unknown").value.trim() || "?";
+      config.defaultSexForNewBird = document.getElementById("s_defaultSex").value;
+      config.defaultLivingStatus = document.getElementById("s_defaultLiving").value;
+      config.defaultOwnedStatus = document.getElementById("s_defaultOwned").value;
+      config.sortBy = document.getElementById("s_sortBy").value;
+      config.autoCreateParents = document.getElementById("s_autoCreate").value === "true";
+      config.themePrimaryColor = document.getElementById("s_primaryColor").value.trim() || "#1b4965";
+      config.themeAccentColor = document.getElementById("s_accentColor").value.trim() || "#e07a5f";
+      config.showDeaccessionedBirds = document.getElementById("s_showDeaccessioned").value === "true";
+      config.showStrainOnCards = document.getElementById("s_showStrain").value === "true";
+      config.showColourOnCards = document.getElementById("s_showColour").value === "true";
+      config.pedigreeGenerations = parseInt(document.getElementById("s_pedigreeGens").value, 10) || 4;
+      config.defaultEventType = document.getElementById("s_defaultEventType").value;
+      config.eventLogDefaultFilter = document.getElementById("s_eventLogFilter").value;
+
+      await persistData();
+      showToast("Global settings saved!");
+      renderSettings();
+    }
+
+    function exportBackupJson() {
+      const payload = JSON.stringify({ birds, settings: config }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `loft-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.birds)) birds = parsed.birds;
+          if (parsed.settings) config = { ...DEFAULT_LOFT_CONFIG, ...parsed.settings };
+          await persistData();
+          showToast("Backup restored!");
+          renderSettings();
+        } catch (err) { showToast("Invalid JSON file"); }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==========================================================================
+       EVENT HISTORY — Add Event Modal, Log, Filters, Badges, Print
+       ========================================================================== */
+    let eventDraft = null;
+
+    function defaultSubtype(type) {
+      if (type === "Acquired") return "Hatched";
+      if (type === "Deaccession") return "Sold";
+      return "";
+    }
+
+    function openEventModal(birdId) {
+      const t = config.defaultEventType && EVENT_TYPES.includes(config.defaultEventType)
+        ? config.defaultEventType
+        : "Acquired";
+      eventDraft = { birdId, type: t, subtype: defaultSubtype(t), date: todayIso() };
+      document.getElementById("eventModal").classList.add("open");
+      renderEventModalBody();
+    }
+
+    function closeEventModal() {
+      document.getElementById("eventModal").classList.remove("open");
+      eventDraft = null;
+    }
+
+    function onEventTypeChange(type) {
+      eventDraft = { birdId: eventDraft.birdId, type, subtype: defaultSubtype(type), date: todayIso() };
+      renderEventModalBody();
+    }
+
+    function inputField(label, key, type) {
+      const val = eventDraft[key] || "";
+      return `<div class="field-group"><label>${escapeHtml(label)}</label>
+        <input type="${type}" value="${escapeAttr(val)}" oninput="eventDraft.${key}=this.value" /></div>`;
+    }
+
+    function textareaField(label, key) {
+      const val = eventDraft[key] || "";
+      return `<div class="field-group span-2"><label>${escapeHtml(label)}</label>
+        <textarea oninput="eventDraft.${key}=this.value">${escapeHtml(val)}</textarea></div>`;
+    }
+
+    function selectField(label, key, options, extraOnChange) {
+      const val = eventDraft[key] || "";
+      const opts = options.map((o) =>
+        `<option value="${escapeAttr(o)}" ${val === o ? "selected" : ""}>${o === "" ? "—" : escapeHtml(o)}</option>`
+      ).join("");
+      const handler = `eventDraft.${key}=this.value;` + (extraOnChange || "");
+      return `<div class="field-group"><label>${escapeHtml(label)}</label>
+        <select onchange="${handler}">${opts}</select></div>`;
+    }
+
+    function buildPlacementOptions(current) {
+      let html = `<option value="" ${!current ? "selected" : ""}>—</option>`;
+      for (let i = 1; i <= 100; i++) {
+        const suffix = i === 1 ? "st" : i === 2 ? "nd" : i === 3 ? "rd" : "th";
+        const val = i + suffix;
+        html += `<option value="${val}" ${current === val ? "selected" : ""}>${val}</option>`;
+      }
+      return html;
+    }
+
+    function renderEventModalBody() {
+      const d = eventDraft;
+      const typeOpts = EVENT_TYPES
+        .map((t) => `<option value="${t}" ${d.type === t ? "selected" : ""}>${t}</option>`).join("");
+
+      let html = `<div class="field-group" style="margin-bottom:14px;">
+        <label>Event Type</label>
+        <select onchange="onEventTypeChange(this.value)">${typeOpts}</select>
+      </div><div class="form-grid">`;
+
+      if (d.type === "Acquired") {
+        html += selectField("How Acquired", "subtype", ["Hatched", "Purchased", "Traded", "Adopted", "Won"], "renderEventModalBody()");
+        html += inputField("Date", "date", "date");
+        if (d.subtype === "Hatched") {
+          html += inputField("Incubation Days (optional)", "incubation", "number");
+        } else if (d.subtype === "Purchased") {
+          html += inputField("How Much", "price", "text");
+          html += inputField("Who From / Where", "fromWhere", "text");
+          html += textareaField("Additional Notes", "notes");
+        } else if (d.subtype === "Traded") {
+          html += inputField("What For", "whatFor", "text");
+          html += inputField("Where / Who From", "fromWhere", "text");
+          html += textareaField("Additional Notes", "notes");
+        } else if (d.subtype === "Adopted") {
+          html += inputField("Why", "why", "text");
+          html += inputField("Where / Who From", "fromWhere", "text");
+          html += textareaField("Additional Notes", "notes");
+        } else if (d.subtype === "Won") {
+          html += inputField("Where Won", "whereWon", "text");
+          html += inputField("From Who", "fromWho", "text");
+          html += inputField("Why", "why", "text");
+          html += textareaField("Additional Notes", "notes");
+        }
+      } else if (d.type === "Feed Change") {
+        html += inputField("Former Feed", "formerFeed", "text");
+        html += inputField("Current Feed", "currentFeed", "text");
+        html += inputField("Date of Change", "date", "date");
+        html += textareaField("Reason for Change", "reason");
+      } else if (d.type === "Health Update") {
+        html += textareaField("Health Note", "healthNote");
+        html += inputField("Date", "date", "date");
+        html += inputField("Time", "time", "time");
+      } else if (d.type === "Movement") {
+        html += inputField("Moved From", "from", "text");
+        html += inputField("Moved To", "to", "text");
+        html += textareaField("Why", "reason");
+        html += inputField("Date", "date", "date");
+        html += inputField("Time", "time", "time");
+      } else if (d.type === "Training") {
+        html += inputField("What Kind", "kind", "text");
+        html += inputField("How Long", "duration", "text");
+        html += inputField("Date", "date", "date");
+        html += inputField("Time", "time", "time");
+      } else if (d.type === "Competition") {
+        html += inputField("Competition *", "competition", "text");
+        html += inputField("Date Held *", "date", "date");
+        html += inputField("Club (optional)", "club", "text");
+        html += inputField("Kind of Event", "kind", "text");
+        html += `<div class="field-group"><label>Bird Placement</label>
+          <select onchange="eventDraft.placement=this.value">${buildPlacementOptions(d.placement || "")}</select></div>`;
+        html += selectField("Club / Fed / Joint", "level", ["", "Club", "Fed", "Joint", "None", "Other"], "renderEventModalBody()");
+        if (d.level === "Other") html += inputField("Specify Level", "levelNote", "text");
+        html += inputField("Race Station / Liberation Site", "station", "text");
+        html += inputField("Distance", "distance", "text");
+        html += inputField("Velocity", "velocity", "text");
+        html += inputField("Section / League", "section", "text");
+        html += inputField("Trap / Clocking", "trap", "text");
+        html += inputField("Prize / Prize Money", "prize", "text");
+        html += textareaField("Additional Notes", "notes");
+      } else if (d.type === "Deaccession") {
+        html += selectField("Type", "subtype", ["Sold", "Lost", "Donated", "Traded", "Died", "Other"], "renderEventModalBody()");
+        html += inputField("Date", "date", "date");
+        if (d.subtype === "Sold") {
+          html += inputField("How Much For", "price", "text");
+          html += inputField("Where", "where", "text");
+          html += inputField("To Whom (optional)", "toWhom", "text");
+        } else if (d.subtype === "Lost") {
+          html += inputField("Where", "where", "text");
+          html += inputField("When Last Seen", "lastSeen", "date");
+        } else if (d.subtype === "Donated") {
+          html += inputField("To Whom", "toWhom", "text");
+          html += inputField("Why", "why", "text");
+        } else if (d.subtype === "Traded") {
+          html += inputField("To Whom", "toWhom", "text");
+          html += inputField("What For", "whatFor", "text");
+          html += inputField("Why", "why", "text");
+        } else if (d.subtype === "Died") {
+          html += inputField("Why", "why", "text");
+          html += textareaField("Additional Notes", "notes");
+        } else if (d.subtype === "Other") {
+          html += textareaField("Note", "notes");
+          html += inputField("Time", "time", "time");
+        }
+      }
+
+      html += `</div>`;
+      document.getElementById("eventModalBody").innerHTML = html;
+      document.getElementById("eventModalTitle").textContent = "Add Event — " + d.type;
+    }
+
+    function saveEvent() {
+      const d = eventDraft;
+      if (!d || !d.birdId) return;
+      if (!d.date) { showToast("Please set the event date."); return; }
+      if (d.type === "Competition" && !(d.competition || "").trim()) {
+        showToast("Competition name is required.");
+        return;
+      }
+
+      const bird = findBirdById(d.birdId);
+      if (!bird) return;
+
+      const ev = {
+        id: "ev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        type: d.type,
+        date: d.date,
+        createdAt: new Date().toISOString()
+      };
+
+      if (d.type === "Acquired") {
+        ev.subtype = d.subtype;
+        if (d.subtype === "Hatched") {
+          if (d.incubation) ev.incubation = d.incubation;
+        } else if (d.subtype === "Purchased") {
+          if (d.price) ev.price = d.price;
+          if (d.fromWhere) ev.fromWhere = d.fromWhere;
+          if (d.notes) ev.notes = d.notes;
+        } else if (d.subtype === "Traded") {
+          if (d.whatFor) ev.whatFor = d.whatFor;
+          if (d.fromWhere) ev.fromWhere = d.fromWhere;
+          if (d.notes) ev.notes = d.notes;
+        } else if (d.subtype === "Adopted") {
+          if (d.why) ev.why = d.why;
+          if (d.fromWhere) ev.fromWhere = d.fromWhere;
+          if (d.notes) ev.notes = d.notes;
+        } else if (d.subtype === "Won") {
+          if (d.whereWon) ev.whereWon = d.whereWon;
+          if (d.fromWho) ev.fromWho = d.fromWho;
+          if (d.why) ev.why = d.why;
+          if (d.notes) ev.notes = d.notes;
+        }
+      } else if (d.type === "Feed Change") {
+        if (d.formerFeed) ev.formerFeed = d.formerFeed;
+        if (d.currentFeed) ev.currentFeed = d.currentFeed;
+        if (d.reason) ev.reason = d.reason;
+      } else if (d.type === "Health Update") {
+        if (d.healthNote) ev.healthNote = d.healthNote;
+        if (d.time) ev.time = d.time;
+      } else if (d.type === "Movement") {
+        if (d.from) ev.from = d.from;
+        if (d.to) ev.to = d.to;
+        if (d.reason) ev.reason = d.reason;
+        if (d.time) ev.time = d.time;
+      } else if (d.type === "Training") {
+        if (d.kind) ev.kind = d.kind;
+        if (d.duration) ev.duration = d.duration;
+        if (d.time) ev.time = d.time;
+      } else if (d.type === "Competition") {
+        ev.competition = d.competition;
+        if (d.club) ev.club = d.club;
+        if (d.kind) ev.kind = d.kind;
+        if (d.placement) ev.placement = d.placement;
+        if (d.level) ev.level = d.level;
+        if (d.level === "Other" && d.levelNote) ev.levelNote = d.levelNote;
+        if (d.station) ev.station = d.station;
+        if (d.distance) ev.distance = d.distance;
+        if (d.velocity) ev.velocity = d.velocity;
+        if (d.section) ev.section = d.section;
+        if (d.trap) ev.trap = d.trap;
+        if (d.prize) ev.prize = d.prize;
+        if (d.notes) ev.notes = d.notes;
+      } else if (d.type === "Deaccession") {
+        ev.subtype = d.subtype;
+        if (d.subtype === "Sold") {
+          if (d.price) ev.price = d.price;
+          if (d.where) ev.where = d.where;
+          if (d.toWhom) ev.toWhom = d.toWhom;
+        } else if (d.subtype === "Lost") {
+          if (d.where) ev.where = d.where;
+          if (d.lastSeen) ev.lastSeen = d.lastSeen;
+        } else if (d.subtype === "Donated") {
+          if (d.toWhom) ev.toWhom = d.toWhom;
+          if (d.why) ev.why = d.why;
+        } else if (d.subtype === "Traded") {
+          if (d.toWhom) ev.toWhom = d.toWhom;
+          if (d.whatFor) ev.whatFor = d.whatFor;
+          if (d.why) ev.why = d.why;
+        } else if (d.subtype === "Died") {
+          if (d.why) ev.why = d.why;
+          if (d.notes) ev.notes = d.notes;
+        } else if (d.subtype === "Other") {
+          if (d.notes) ev.notes = d.notes;
+          if (d.time) ev.time = d.time;
+        }
+      }
+
+      bird.events = Array.isArray(bird.events) ? bird.events : [];
+      bird.events.push(ev);
+      bird.updatedAt = new Date().toISOString();
+
+      eventDraft = null;
+      closeEventModal();
+      persistData();
+      renderRoute();
+      showToast("Event added to history");
+    }
+
+    function eventTitle(ev) {
+      if (ev.type === "Acquired" && ev.subtype) return "Acquired — " + ev.subtype;
+      if (ev.type === "Deaccession" && ev.subtype) return "Deaccession — " + ev.subtype;
+      return ev.type || "Event";
+    }
+
+    function sortedEvents(bird) {
+      return (bird.events || []).slice().sort((a, b) => {
+        const byDate = (b.date || "").localeCompare(a.date || "");
+        return byDate !== 0 ? byDate : (b.createdAt || "").localeCompare(a.createdAt || "");
+      });
+    }
+
+    /* On-screen detail rows per event type */
+    function eventDetails(ev) {
+      const rows = [];
+      const add = (label, val) => {
+        if (val !== undefined && val !== null && String(val).trim() !== "") rows.push([label, String(val)]);
+      };
+
+      if (ev.type === "Acquired") {
+        if (ev.subtype === "Hatched") {
+          if (ev.incubation) add("Incubation", ev.incubation + " days");
+        } else if (ev.subtype === "Purchased") {
+          add("How Much", ev.price);
+          add("From / Where", ev.fromWhere);
+          add("Notes", ev.notes);
+        } else if (ev.subtype === "Traded") {
+          add("What For", ev.whatFor);
+          add("From / Where", ev.fromWhere);
+          add("Notes", ev.notes);
+        } else if (ev.subtype === "Adopted") {
+          add("Why", ev.why);
+          add("From / Where", ev.fromWhere);
+          add("Notes", ev.notes);
+        } else if (ev.subtype === "Won") {
+          add("Where Won", ev.whereWon);
+          add("From Who", ev.fromWho);
+          add("Why", ev.why);
+          add("Notes", ev.notes);
+        }
+      } else if (ev.type === "Feed Change") {
+        add("Former Feed", ev.formerFeed);
+        add("Current Feed", ev.currentFeed);
+        add("Reason", ev.reason);
+      } else if (ev.type === "Health Update") {
+        add("Note", ev.healthNote);
+      } else if (ev.type === "Movement") {
+        add("From", ev.from);
+        add("To", ev.to);
+        add("Why", ev.reason);
+      } else if (ev.type === "Training") {
+        add("Kind", ev.kind);
+        add("Duration", ev.duration);
+      } else if (ev.type === "Competition") {
+        add("Competition", ev.competition);
+        add("Club", ev.club);
+        add("Kind of Event", ev.kind);
+        add("Placement", ev.placement);
+        add("Club / Fed / Joint", ev.level === "Other" ? "Other: " + (ev.levelNote || "") : ev.level);
+        add("Race Station / Liberation Site", ev.station);
+        add("Distance", ev.distance);
+        add("Velocity", ev.velocity);
+        add("Section / League", ev.section);
+        add("Trap / Clocking", ev.trap);
+        add("Prize / Prize Money", ev.prize);
+        add("Notes", ev.notes);
+      } else if (ev.type === "Deaccession") {
+        if (ev.subtype === "Sold") {
+          add("Price", ev.price);
+          add("Where", ev.where);
+          add("To Whom", ev.toWhom);
+        } else if (ev.subtype === "Lost") {
+          add("Where", ev.where);
+          add("When Last Seen", ev.lastSeen);
+        } else if (ev.subtype === "Donated") {
+          add("To Whom", ev.toWhom);
+          add("Why", ev.why);
+        } else if (ev.subtype === "Traded") {
+          add("To Whom", ev.toWhom);
+          add("What For", ev.whatFor);
+          add("Why", ev.why);
+        } else if (ev.subtype === "Died") {
+          add("Why", ev.why);
+          add("Notes", ev.notes);
+        } else if (ev.subtype === "Other") {
+          add("Note", ev.notes);
+          add("Time", ev.time);
+        }
+      }
+      return rows;
+    }
+
+    /* Placement colour for win badge */
+    function placementColor(placement) {
+      const m = String(placement || "").match(/\d+/);
+      if (!m) return { bg: "#dbeafe", fg: "#1e40af", border: "#93c5fd" };
+      const n = parseInt(m[0], 10);
+      if (n === 1) return { bg: "#fef3c7", fg: "#92400e", border: "#fcd34d" };
+      if (n === 2) return { bg: "#e5e7eb", fg: "#374151", border: "#9ca3af" };
+      if (n === 3) return { bg: "#fde4d3", fg: "#9a3412", border: "#fdba74" };
+      const t = Math.min((n - 4) / 96, 1);
+      const h = 217;
+      const s = 85 - t * 30;
+      const bgL = 88 - t * 12;
+      const fgL = 32 + t * 12;
+      const brL = bgL - 20;
+      return {
+        bg: `hsl(${h}, ${s}%, ${bgL}%)`,
+        fg: `hsl(${h}, ${s}%, ${fgL}%)`,
+        border: `hsl(${h}, ${s}%, ${brL}%)`
+      };
+    }
+
+    function winBadgeText(ev) {
+      const parts = [(ev.placement || "") + " place"];
+      if (ev.competition) parts.push(ev.competition);
+      if (ev.distance) parts.push(ev.distance);
+      if (ev.date) parts.push(ev.date.slice(0, 4));
+      if (ev.level) parts.push(ev.level.toLowerCase());
+      if (ev.kind) parts.push(ev.kind);
+      return parts.join(" ");
+    }
+
+    function winBadgesHtml(bird) {
+      const wins = (bird.events || []).filter((e) => e.type === "Competition" && e.placement);
+      if (wins.length === 0) return "";
+      return wins.map((ev) => {
+        const c = placementColor(ev.placement);
+        const txt = winBadgeText(ev);
+        return `<span class="win-badge" style="background:${c.bg};color:${c.fg};border-color:${c.border};"
+          title="${escapeAttr(txt)}" onclick="flashEvent('${escapeAttr(ev.id)}')">🏆 ${escapeHtml(ev.placement)}</span>`;
+      }).join("");
+    }
+
+    /* Scroll to an event item and flash it */
+    function flashEvent(eventId) {
+      const doFlash = (el) => {
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.remove("flash");
+        void el.offsetWidth;
+        el.classList.add("flash");
+        setTimeout(() => el.classList.remove("flash"), 3000);
+      };
+      let el = document.getElementById("event-" + eventId);
+      if (el) { doFlash(el); return; }
+      // Event may be filtered out — clear the filter and retry
+      eventFilter = "ALL";
+      renderRoute();
+      setTimeout(() => { el = document.getElementById("event-" + eventId); doFlash(el); }, 60);
+    }
+
+    /* Print report — one line per event */
+    function oneLineSummary(ev) {
+      const parts = [];
+      const add = (label, val) => {
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          parts.push(escapeHtml(label) + ": " + escapeHtml(String(val)));
+        }
+      };
+
+      if (ev.type === "Competition") {
+        add("competition", ev.competition);
+        add("Club", ev.club);
+        add("Kind of Event", ev.kind);
+        add("Placement", ev.placement);
+        add("Club / Fed / Joint", ev.level === "Other" ? "Other (" + (ev.levelNote || "") + ")" : ev.level);
+        add("Race Station / Liberation Site", ev.station);
+        add("Distance", ev.distance);
+        add("Velocity", ev.velocity);
+        add("Section / League", ev.section);
+        add("Trap / Clocking", ev.trap);
+        add("Prize / Prize Money", ev.prize);
+        add("Notes", ev.notes);
+        add("Date", formatDateForPrint(ev.date));
+        return "<strong>Competition</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Acquired") {
+        const sub = (ev.subtype || "").toLowerCase();
+        const firstKey = sub || "acquired";
+        const firstVal = formatDateForPrint(ev.date);
+        parts.push(escapeHtml(firstKey) + ": " + escapeHtml(firstVal));
+        if (ev.subtype === "Hatched") {
+          if (ev.incubation) add("incubation", ev.incubation + " days");
+        } else if (ev.subtype === "Purchased") {
+          add("for", ev.price);
+          add("from", ev.fromWhere);
+          add("notes", ev.notes);
+        } else if (ev.subtype === "Traded") {
+          add("for", ev.whatFor);
+          add("from", ev.fromWhere);
+          add("notes", ev.notes);
+        } else if (ev.subtype === "Adopted") {
+          add("why", ev.why);
+          add("from", ev.fromWhere);
+          add("notes", ev.notes);
+        } else if (ev.subtype === "Won") {
+          add("where", ev.whereWon);
+          add("from", ev.fromWho);
+          add("why", ev.why);
+          add("notes", ev.notes);
+        }
+        return "<strong>Acquired</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Feed Change") {
+        add("former feed", ev.formerFeed);
+        add("current feed", ev.currentFeed);
+        add("date", formatDateForPrint(ev.date));
+        add("reason", ev.reason);
+        return "<strong>Feed Change</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Health Update") {
+        add("note", ev.healthNote);
+        add("date", formatDateForPrint(ev.date));
+        add("time", ev.time);
+        return "<strong>Health Update</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Movement") {
+        add("from", ev.from);
+        add("to", ev.to);
+        add("why", ev.reason);
+        add("date", formatDateForPrint(ev.date));
+        add("time", ev.time);
+        return "<strong>Movement</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Training") {
+        add("kind", ev.kind);
+        add("duration", ev.duration);
+        add("date", formatDateForPrint(ev.date));
+        add("time", ev.time);
+        return "<strong>Training</strong> - " + parts.join("; ");
+      }
+      if (ev.type === "Deaccession") {
+        const sub = (ev.subtype || "").toLowerCase();
+        const firstKey = sub || "deaccession";
+        const firstVal = formatDateForPrint(ev.date);
+        parts.push(escapeHtml(firstKey) + ": " + escapeHtml(firstVal));
+        if (ev.subtype === "Sold") {
+          add("for", ev.price);
+          add("at", ev.where);
+          add("to", ev.toWhom);
+        } else if (ev.subtype === "Lost") {
+          add("where", ev.where);
+          add("last seen", formatDateForPrint(ev.lastSeen));
+        } else if (ev.subtype === "Donated") {
+          add("to", ev.toWhom);
+          add("why", ev.why);
+        } else if (ev.subtype === "Traded") {
+          add("to", ev.toWhom);
+          add("for", ev.whatFor);
+          add("why", ev.why);
+        } else if (ev.subtype === "Died") {
+          add("why", ev.why);
+          add("notes", ev.notes);
+        } else if (ev.subtype === "Other") {
+          add("note", ev.notes);
+          add("time", ev.time);
+        }
+        return "<strong>Deaccession</strong> - " + parts.join("; ");
+      }
+      return "<strong>" + escapeHtml(ev.type || "Event") + "</strong>";
+    }
+
+    function printEventLog(birdId) {
+      const bird = findBirdById(birdId);
+      if (!bird) return;
+      const events = sortedEvents(bird);
+      const lines = events.map((ev) => `<p class="ev">${oneLineSummary(ev)}</p>`).join("");
+      const today = formatDateForPrint(todayIso());
+
+      const w = window.open("", "_blank");
+      if (!w) { showToast("Allow pop-ups to print the report."); return; }
+      w.document.open();
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+        <title>Event History — ${escapeHtml(bird.ring || bird.name || "")}</title>
+        <style>
+          body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; padding: 24px; line-height: 1.55; }
+          h1 { font-size: 1.3rem; margin: 0 0 4px; }
+          .sub { color: #64748b; font-size: .9rem; margin-bottom: 18px; }
+          .ev { margin: 0 0 10px; page-break-inside: avoid; }
+          .ev strong { color: #1b4965; }
+        </style>
+      </head><body>
+        <h1>Event History</h1>
+        <div class="sub">${escapeHtml(formatBirdLabel(bird))} — printed ${escapeHtml(today)}</div>
+        ${lines || "<p>No events recorded.</p>"}
+      </body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 300);
+    }
+
+    /* ==========================================================================
+       UTILITIES
+       ========================================================================== */
+    function openLightbox(url) {
+      document.getElementById("lightboxImg").src = url;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() { document.getElementById("lightbox").classList.remove("open"); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    /* ==========================================================================
+       BOOT
+       ========================================================================== */
+    (async function boot() {
+      await initStorage();
+      renderRoute();
+    })();
+  </script>
+</body>
+</html>

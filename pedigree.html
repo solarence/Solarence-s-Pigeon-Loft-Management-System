@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pedigree Certificate & Customizer</title>
+  <style id="dynamicPageStyle">
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+  </style>
+  <style>
+    :root {
+      --ui-body-bg: #dce3ea;
+      --ui-panel-bg: #ffffff;
+      --ui-text: #0f172a;
+      --ui-muted: #64748b;
+      --ui-border: #cbd5e1;
+      --ui-accent: #1b4965;
+      --ui-btn-text: #ffffff;
+
+      --ped-surface: #ffffff;
+      --ped-card-bg: rgba(255, 255, 255, 0.94);
+      --ped-text: #1e293b;
+      --ped-muted: #64748b;
+      --ped-primary: #1b4965;
+      --ped-accent: #e07a5f;
+      --ped-border: #cbd5e1;
+      --ped-cock: #1d6fa5;
+      --ped-hen: #b53864;
+      --ped-bg-opacity: 0.15;
+      --ped-bg-brightness: 1;
+      --ped-bg-contrast: 1;
+      --ped-header-scale: 1;
+      --ped-text-scale: 1;
+      --ped-box-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--ui-body-bg);
+      color: var(--ui-text);
+      padding: 14px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Customizer Control Panel */
+    .customizer-panel {
+      max-width: 1180px;
+      margin: 0 auto 16px;
+      background: var(--ui-panel-bg);
+      color: var(--ui-text);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    .customizer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ui-border);
+    }
+
+    .customizer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .sub-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--ui-border);
+    }
+
+    .sub-bar-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ui-accent);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gen-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--ui-border);
+    }
+
+    .gen-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-border);
+      background: var(--ped-surface);
+      color: var(--ped-text);
+    }
+
+    .photo-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+
+    .ctrl-group label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ui-muted);
+      margin-bottom: 4px;
+    }
+
+    .ctrl-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--ui-text);
+      font-weight: 800;
+    }
+
+    .ctrl-group input[type="text"],
+    .ctrl-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: var(--ped-surface);
+      color: var(--ped-text);
+    }
+
+    .ctrl-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--ui-accent);
+      cursor: pointer;
+    }
+
+    .checks-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--ui-border);
+      align-items: center;
+    }
+
+    .checks-box label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-panel-bg);
+      color: var(--ui-text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .btn-primary {
+      background: var(--ui-accent);
+      color: var(--ui-btn-text);
+      border-color: var(--ui-accent);
+    }
+
+    .btn-locked {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
+    .btn-hidden-state {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #f87171;
+    }
+
+    /* A4 Sheet Stage & Sizing */
+    .sheet-stage {
+      display: flex;
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    .pedigree-sheet {
+      position: relative;
+      background-color: var(--ped-surface);
+      color: var(--ped-text);
+      border: 2px solid var(--ped-primary);
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      margin: 0 auto;
+    }
+
+    /* A4 Landscape: 297mm x 210mm (at 96dpi ≈ 1122.5 x 793.7) */
+    .pedigree-sheet.landscape {
+      width: 1122px;
+      min-width: 1122px;
+      max-width: 1122px;
+      height: 793px;
+      min-height: 793px;
+      max-height: 793px;
+      padding: 16px 18px;
+    }
+
+    /* A4 Portrait: 210mm x 297mm */
+    .pedigree-sheet.portrait {
+      width: 794px;
+      min-width: 794px;
+      max-width: 794px;
+      height: 1122px;
+      min-height: 1122px;
+      max-height: 1122px;
+      padding: 18px;
+    }
+
+    .sheet-bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: var(--ped-bg-opacity);
+      filter: brightness(var(--ped-bg-brightness)) contrast(var(--ped-bg-contrast));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sheet-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--ped-primary);
+      flex-shrink: 0;
+    }
+
+    .sheet-loft {
+      font-size: calc(1.35rem * var(--ped-header-scale, 1));
+      font-weight: 800;
+      color: var(--ped-primary);
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .sheet-subject {
+      font-size: calc(0.9rem * var(--ped-header-scale, 1));
+      color: var(--ped-muted);
+      margin-top: 3px;
+    }
+
+    .sheet-badge {
+      font-size: calc(0.75rem * var(--ped-header-scale, 1));
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--ped-primary);
+      color: var(--ui-btn-text);
+    }
+
+    .gen-grid {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    /* SVG overlay that draws connector lines between generations */
+    .connector-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .gen-col {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: calc(8px * var(--ped-box-scale, 1));
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .pedigree-sheet.box-full .gen-col {
+      justify-content: space-between;
+      flex: 1;
+    }
+
+    .pedigree-sheet.box-minimal .gen-col {
+      justify-content: flex-start;
+    }
+
+    /* === Box Alignment (Top / Centred / Bottom) === */
+    .pedigree-sheet.align-top .gen-col {
+      justify-content: flex-start;
+    }
+    .pedigree-sheet.align-center .gen-col {
+      justify-content: center;
+    }
+    .pedigree-sheet.align-bottom .gen-col {
+      justify-content: flex-end;
+    }
+
+    /* In centred / bottom modes, boxes stay at their natural size
+       so the alignment is actually visible. */
+    .pedigree-sheet.align-center .bird-slot,
+    .pedigree-sheet.align-bottom .bird-slot {
+      flex: 0 0 auto;
+    }
+    .pedigree-sheet.align-center .node-card,
+    .pedigree-sheet.align-bottom .node-card {
+      flex: 0 0 auto;
+    }
+
+    .gen-title {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ped-primary);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--ped-border);
+      margin-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .bird-slot {
+      display: flex;
+      flex-direction: column;
+      gap: calc(6px * var(--ped-box-scale, 1));
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .pedigree-sheet.box-full .bird-slot {
+      flex: 1;
+    }
+
+    .bird-slot.with-external-photo {
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .pedigree-sheet.box-minimal .bird-slot.with-external-photo {
+      align-items: flex-start;
+    }
+
+    .node-card {
+      background: var(--ped-card-bg);
+      border: 1px solid var(--ped-border);
+      border-left: calc(4px * var(--ped-box-scale, 1)) solid var(--ped-primary);
+      border-radius: calc(6px * var(--ped-box-scale, 1));
+      padding: calc(7px * var(--ped-box-scale, 1)) calc(9px * var(--ped-box-scale, 1));
+      font-size: calc(0.74rem * var(--ped-text-scale, 1));
+      line-height: 1.32;
+      cursor: pointer;
+      min-width: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .pedigree-sheet.box-full .node-card {
+      flex: 1;
+      min-height: calc(20px * var(--ped-box-scale, 1));
+    }
+
+    .pedigree-sheet.box-minimal .node-card {
+      flex: 0 0 auto;
+      height: fit-content;
+    }
+
+    .bird-slot.with-external-photo .node-card {
+      flex: 1 1 56%;
+    }
+
+    .node-card.cock {
+      border-left-color: var(--ped-cock);
+    }
+
+    .node-card.hen {
+      border-left-color: var(--ped-hen);
+    }
+
+    .node-card.empty {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    /* Duplicate-ancestor highlight: filled tinted box */
+    .node-card.duplicate {
+      background: color-mix(in srgb, var(--ped-accent) 22%, var(--ped-card-bg));
+      border-color: var(--ped-accent);
+      border-left-color: var(--ped-accent);
+      box-shadow: inset 0 0 0 1px var(--ped-accent);
+    }
+    .node-card.duplicate .node-ring {
+      color: var(--ped-primary);
+    }
+
+    .node-role {
+      font-size: 0.85em;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ped-muted);
+    }
+
+    .node-ring {
+      font-weight: 800;
+      font-size: 1.11em;
+      color: var(--ped-primary);
+      margin-top: 1px;
+      word-break: break-word;
+    }
+
+    /* Placement medals (top 3 only) */
+    .placement-medal {
+      font-size: 1em;
+      margin-left: 3px;
+      vertical-align: middle;
+      line-height: 1;
+    }
+
+    .node-line {
+      font-size: 0.96em;
+      color: var(--ped-text);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .node-notes {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--ped-text);
+      margin-top: 3px;
+      padding-top: 3px;
+      border-top: 1px dashed var(--ped-border);
+    }
+
+    /* Competition wins block inside the node-card */
+    .node-competitions {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--ped-border);
+      font-size: 0.92em;
+      line-height: 1.35;
+    }
+
+    .competition-line {
+      color: var(--ped-text);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .competition-line:first-child {
+      margin-top: 0;
+    }
+
+    .node-muted {
+      color: var(--ped-muted);
+    }
+
+    .external-photo-box {
+      flex: 1 1 44%;
+      min-width: 64px;
+      min-height: 64px;
+      border: 1px solid var(--ped-border);
+      border-radius: 6px;
+      background: var(--ped-card-bg);
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      cursor: pointer;
+    }
+
+    .pedigree-sheet.box-minimal .external-photo-box {
+      min-height: 74px;
+      align-self: stretch;
+    }
+
+    .external-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Movable, Resizable & Lockable Subject Photo Overlay on Page */
+    .movable-pigeon-photo {
+      position: absolute;
+      z-index: 15;
+      border: 2px solid var(--ped-primary);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      background: var(--ped-card-bg);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .movable-pigeon-photo.dragging {
+      cursor: grabbing;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    }
+
+    .movable-pigeon-photo.locked {
+      cursor: default;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    .movable-pigeon-photo img {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+
+    .photo-lock-tag {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .customizer-panel,
+      .photo-lock-tag {
+        display: none !important;
+      }
+      .sheet-stage {
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .pedigree-sheet.landscape,
+      .pedigree-sheet.portrait {
+        width: 1122px !important;
+        height: 793px !important;
+        min-width: 1122px !important;
+        max-width: 1122px !important;
+        min-height: 793px !important;
+        max-height: 793px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .pedigree-sheet.portrait {
+        width: 794px !important;
+        height: 1122px !important;
+        min-width: 794px !important;
+        max-width: 794px !important;
+        min-height: 1122px !important;
+        max-height: 1122px !important;
+      }
+      .bird-slot,
+      .node-card,
+      .external-photo-box {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PEDIGREE CUSTOMIZER CONTROLS -->
+  <div class="customizer-panel">
+    <div class="customizer-top">
+      <div>
+        <strong>4-Generation Pedigree Customizer (A4 Ready)</strong>
+        <span style="color:var(--ui-muted); font-size:0.84rem; margin-left:8px;">Generations, main bird visibility, theme, box sizing & background</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn" id="backToBirdLink" href="index.html">← Back to Bird</a>
+        <button class="btn" onclick="savePedigreePrefs()">💾 Save Preferences</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Print A4 / PDF</button>
+      </div>
+    </div>
+
+    <!-- Generations & Main Bird Controls -->
+    <div class="gen-controls-row" style="margin-top:0; padding-top:0; border-top:none;">
+      <button type="button" class="btn btn-sm" id="toggleMainBirdBtn" onclick="toggleMainBird()">👁️ Main Bird: Shown</button>
+
+      <button type="button" class="btn btn-sm" onclick="addAncestorGen()">+ Add Ancestor Gen</button>
+      <button type="button" class="btn btn-sm" id="removeAncestorBtn" onclick="removeAncestorGen()">− Remove Ancestor Gen</button>
+
+      <button type="button" class="btn btn-sm" onclick="addDescendantGen()">+ Add Descendant Gen</button>
+      <button type="button" class="btn btn-sm" id="removeDescendantBtn" onclick="removeDescendantGen()">− Remove Descendant Gen</button>
+
+      <span class="gen-pill" id="genSummaryPill">Ancestor Gens: 3 • Descendant Gens: 0</span>
+    </div>
+
+    <div class="customizer-grid" style="margin-top:12px;">
+      <div class="ctrl-group">
+        <label for="c_theme">Theme (Applies to Whole Page)</label>
+        <select id="c_theme" onchange="updateState('theme', this.value)">
+          <option value="basic">Basic</option>
+          <option value="classic">Classic</option>
+          <option value="monochrome">Monochrome</option>
+          <option value="eighties">80s</option>
+          <option value="emerald">Emerald</option>
+          <option value="cyan">Cyan</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_boxMode">Pigeon Box Size Mode</label>
+        <select id="c_boxMode" onchange="updateState('boxMode', this.value)">
+          <option value="full">Full (Fill Page / Column Space)</option>
+          <option value="minimal">Minimal (Lock to Text Size)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_boxAlign">Pigeon Box Alignment</label>
+        <select id="c_boxAlign" onchange="updateState('boxAlign', this.value)">
+          <option value="top">Top (Default)</option>
+          <option value="center">Centred</option>
+          <option value="bottom">Bottom</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_orientation">A4 Orientation</label>
+        <select id="c_orientation" onchange="updateState('orientation', this.value)">
+          <option value="landscape">A4 Landscape</option>
+          <option value="portrait">A4 Portrait</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_loftName">Loft Name Heading</label>
+        <input type="text" id="c_loftName" oninput="updateState('loftName', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_bgUrl">Background Image URL</label>
+        <input type="text" id="c_bgUrl" placeholder="/uploads/bg.jpg or https://..." oninput="updateState('bgUrl', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_bgFile">Upload Background Image</label>
+        <input type="file" id="c_bgFile" accept="image/*" onchange="handleBgUpload(event)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_bgOpacity">
+          <span>Background Opacity</span>
+          <span class="ctrl-val" id="val_bgOpacity">15%</span>
+        </label>
+        <input type="range" id="c_bgOpacity" min="0" max="1" step="0.01" oninput="updateRange('bgOpacity', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_bgBrightness">
+          <span>Background Brightness</span>
+          <span class="ctrl-val" id="val_bgBrightness">100%</span>
+        </label>
+        <input type="range" id="c_bgBrightness" min="0.2" max="2" step="0.02" oninput="updateRange('bgBrightness', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_bgContrast">
+          <span>Background Contrast</span>
+          <span class="ctrl-val" id="val_bgContrast">100%</span>
+        </label>
+        <input type="range" id="c_bgContrast" min="0.2" max="2.5" step="0.05" oninput="updateRange('bgContrast', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_headerSize">
+          <span>Header Text Size</span>
+          <span class="ctrl-val" id="val_headerSize">100%</span>
+        </label>
+        <input type="range" id="c_headerSize" min="0.5" max="2.5" step="0.05" oninput="updateRange('headerScale', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_textSize">
+          <span>Box Text Size</span>
+          <span class="ctrl-val" id="val_textSize">100%</span>
+        </label>
+        <input type="range" id="c_textSize" min="0.5" max="2.5" step="0.05" oninput="updateRange('textScale', this.value)" />
+      </div>
+
+      <div class="ctrl-group">
+        <label for="c_boxScale">
+          <span>Box Size Scale</span>
+          <span class="ctrl-val" id="val_boxScale">100%</span>
+        </label>
+        <input type="range" id="c_boxScale" min="0.5" max="2.5" step="0.05" oninput="updateRange('boxScale', this.value)" />
+      </div>
+    </div>
+
+    <!-- Move, Resize & Lock Pigeon Photo on Page -->
+    <div class="sub-bar">
+      <div class="sub-bar-title">
+        <span>Floating Pigeon Photo on Page (Drag on sheet or use sliders)</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn btn-sm" id="lockPhotoBtn" onclick="togglePhotoLock()">🔓 Unlocked</button>
+          <button type="button" class="btn btn-sm" onclick="resetFloatingPhoto()">↺ Reset Photo</button>
+        </div>
+      </div>
+
+      <div class="photo-controls-grid">
+        <div class="ctrl-group">
+          <label for="p_showFloating">Show Floating Photo</label>
+          <select id="p_showFloating" onchange="updateFloatingPhoto('enabled', this.value === 'true')">
+            <option value="false">Off</option>
+            <option value="true">On (Subject Photo)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="p_x">
+            <span>Left Position (X)</span>
+            <span class="ctrl-val" id="val_px">76%</span>
+          </label>
+          <input type="range" id="p_x" min="0" max="85" step="1" oninput="updateFloatingPhoto('x', Number(this.value))" />
+        </div>
+
+        <div class="ctrl-group">
+          <label for="p_y">
+            <span>Top Position (Y)</span>
+            <span class="ctrl-val" id="val_py">72%</span>
+          </label>
+          <input type="range" id="p_y" min="0" max="85" step="1" oninput="updateFloatingPhoto('y', Number(this.value))" />
+        </div>
+
+        <div class="ctrl-group">
+          <label for="p_w">
+            <span>Photo Size (Width)</span>
+            <span class="ctrl-val" id="val_pw">18%</span>
+          </label>
+          <input type="range" id="p_w" min="6" max="55" step="1" oninput="updateFloatingPhoto('widthPct', Number(this.value))" />
+        </div>
+      </div>
+    </div>
+
+    <div class="checks-box">
+      <strong style="font-size:0.82rem; color:var(--ui-muted); margin-right:4px;">Bird Card Display:</strong>
+      <label><input type="checkbox" id="f_showImage" onchange="updateFieldToggle('image', this.checked)" /> Display image</label>
+      <label><input type="checkbox" id="f_showRing" onchange="updateFieldToggle('ring', this.checked)" /> Band / Ring</label>
+      <label><input type="checkbox" id="f_showName" onchange="updateFieldToggle('name', this.checked)" /> Name / Alias</label>
+      <label><input type="checkbox" id="f_showSex" onchange="updateFieldToggle('sex', this.checked)" /> Sex</label>
+      <label><input type="checkbox" id="f_showStrain" onchange="updateFieldToggle('strain', this.checked)" /> Strain</label>
+      <label><input type="checkbox" id="f_showColour" onchange="updateFieldToggle('colour', this.checked)" /> Colour</label>
+      <label><input type="checkbox" id="f_showDob" onchange="updateFieldToggle('dob', this.checked)" /> Date of Birth</label>
+      <label><input type="checkbox" id="f_showLoft" onchange="updateFieldToggle('loft', this.checked)" /> Loft</label>
+      <label><input type="checkbox" id="f_showStatus" onchange="updateFieldToggle('status', this.checked)" /> Living / Owned</label>
+      <label><input type="checkbox" id="f_showNotes" onchange="updateFieldToggle('notes', this.checked)" /> Notes</label>
+      <label><input type="checkbox" id="f_showCompetitions" onchange="updateFieldToggle('competitions', this.checked)" /> Competition Wins</label>
+      <label><input type="checkbox" id="f_showMedals" onchange="updateFieldToggle('medals', this.checked)" /> Placement Medals (Top 3)</label>
+      <label style="border-left:1px solid var(--ui-border); padding-left:12px;">
+        <input type="checkbox" id="f_showLines" onchange="updateLinesToggle(this.checked)" /> Show Connector Lines
+      </label>
+      <label>
+        <input type="checkbox" id="f_highlightDuplicates" onchange="updateDuplicatesToggle(this.checked)" /> Highlight Duplicates
+      </label>
+    </div>
+  </div>
+
+  <!-- A4 PEDIGREE SHEET -->
+  <div class="sheet-stage">
+    <div class="pedigree-sheet landscape box-full align-top" id="pedigreeSheet">
+      <div class="sheet-bg-layer" id="sheetBgLayer"></div>
+      <div class="movable-pigeon-photo" id="movablePhoto" style="display:none;"></div>
+      <div class="sheet-content" id="sheetContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = {
+      basic: {
+        uiBodyBg: "#e5e7eb",
+        uiPanelBg: "#ffffff",
+        uiText: "#111827",
+        uiMuted: "#4b5563",
+        uiBorder: "#d1d5db",
+        uiAccent: "#2563eb",
+        uiBtnText: "#ffffff",
+        surface: "#ffffff",
+        cardBg: "rgba(255, 255, 255, 0.95)",
+        text: "#111827",
+        muted: "#4b5563",
+        primary: "#2563eb",
+        accent: "#4b5563",
+        border: "#d1d5db",
+        cock: "#2563eb",
+        hen: "#db2777"
+      },
+      classic: {
+        uiBodyBg: "#dce3ea",
+        uiPanelBg: "#ffffff",
+        uiText: "#0f172a",
+        uiMuted: "#64748b",
+        uiBorder: "#cbd5e1",
+        uiAccent: "#1b4965",
+        uiBtnText: "#ffffff",
+        surface: "#ffffff",
+        cardBg: "rgba(255, 255, 255, 0.94)",
+        text: "#1e293b",
+        muted: "#64748b",
+        primary: "#1b4965",
+        accent: "#e07a5f",
+        border: "#cbd5e1",
+        cock: "#1d6fa5",
+        hen: "#b53864"
+      },
+      monochrome: {
+        uiBodyBg: "#d4d4d4",
+        uiPanelBg: "#f5f5f5",
+        uiText: "#0a0a0a",
+        uiMuted: "#404040",
+        uiBorder: "#737373",
+        uiAccent: "#171717",
+        uiBtnText: "#ffffff",
+        surface: "#ffffff",
+        cardBg: "rgba(255, 255, 255, 0.96)",
+        text: "#000000",
+        muted: "#404040",
+        primary: "#000000",
+        accent: "#262626",
+        border: "#737373",
+        cock: "#000000",
+        hen: "#525252"
+      },
+      eighties: {
+        uiBodyBg: "#2e1065",
+        uiPanelBg: "#4c1d95",
+        uiText: "#fdf4ff",
+        uiMuted: "#f5d0fe",
+        uiBorder: "#e879f9",
+        uiAccent: "#ec4899",
+        uiBtnText: "#ffffff",
+        surface: "#fff1f2",
+        cardBg: "rgba(255, 255, 255, 0.92)",
+        text: "#2e1065",
+        muted: "#86198f",
+        primary: "#c026d3",
+        accent: "#06b6d4",
+        border: "#e879f9",
+        cock: "#0891b2",
+        hen: "#db2777"
+      },
+      emerald: {
+        uiBodyBg: "#d1fae5",
+        uiPanelBg: "#f0fdf4",
+        uiText: "#064e3b",
+        uiMuted: "#047857",
+        uiBorder: "#6ee7b7",
+        uiAccent: "#059669",
+        uiBtnText: "#ffffff",
+        surface: "#f7fee7",
+        cardBg: "rgba(255, 255, 255, 0.94)",
+        text: "#14291e",
+        muted: "#3f6212",
+        primary: "#15803d",
+        accent: "#b45309",
+        border: "#86efac",
+        cock: "#0f766e",
+        hen: "#be123c"
+      },
+      cyan: {
+        uiBodyBg: "#cffafe",
+        uiPanelBg: "#ecfeff",
+        uiText: "#083344",
+        uiMuted: "#0e7490",
+        uiBorder: "#67e8f9",
+        uiAccent: "#0891b2",
+        uiBtnText: "#ffffff",
+        surface: "#f0f9ff",
+        cardBg: "rgba(255, 255, 255, 0.94)",
+        text: "#083344",
+        muted: "#155e75",
+        primary: "#0e7490",
+        accent: "#0284c7",
+        border: "#67e8f9",
+        cock: "#0369a1",
+        hen: "#be185d"
+      }
+    };
+
+    let birds = [];
+    let settings = {};
+    let isServer = false;
+
+    let pedOpts = {
+      orientation: "landscape",
+      theme: "classic",
+      boxMode: "full",      // "full" | "minimal"
+      boxAlign: "top",      // "top" | "center" | "bottom"
+      showLines: false,     // connector lines between generations
+      highlightDuplicates: false, // tint boxes for birds appearing 2+ times
+      showMainBird: true,
+      ancestorGenerations: 3,
+      descendantGenerations: 0,
+      loftName: "My Pigeon Loft",
+      bgUrl: "",
+      bgOpacity: 0.15,
+      bgBrightness: 1,
+      bgContrast: 1,
+      headerScale: 1,
+      textScale: 1,
+      boxScale: 1,
+      floatingPhoto: {
+        enabled: false,
+        x: 76,
+        y: 72,
+        widthPct: 18,
+        locked: false
+      },
+      fields: {
+        image: true,
+        ring: true,
+        name: true,
+        sex: true,
+        strain: true,
+        colour: true,
+        dob: true,
+        loft: false,
+        status: false,
+        notes: false,
+        competitions: false,
+        medals: false
+      }
+    };
+
+    function getQueryBirdId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("id") || "";
+    }
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("PigeonLoftOfflineDB", 1);
+        req.onupgradeneeded = (e) => {
+          if (!e.target.result.objectStoreNames.contains("state")) {
+            e.target.result.createObjectStore("state");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction("state", "readonly");
+        const req = tx.objectStore("state").get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch("/api/data", { cache: "no-store" });
+        if (!res.ok) throw new Error("No API");
+        const payload = await res.json();
+        isServer = true;
+        birds = Array.isArray(payload.birds) ? payload.birds : [];
+        settings = payload.settings || {};
+      } catch (_) {
+        isServer = false;
+        birds = (await idbGet("birds")) || [];
+        settings = (await idbGet("settings")) || {};
+      }
+
+      pedOpts.loftName = settings.loftName || "My Pigeon Loft";
+      if (settings.pedigreeCustomizer && typeof settings.pedigreeCustomizer === "object") {
+        pedOpts = {
+          ...pedOpts,
+          ...settings.pedigreeCustomizer,
+          floatingPhoto: { ...pedOpts.floatingPhoto, ...(settings.pedigreeCustomizer.floatingPhoto || {}) },
+          fields: { ...pedOpts.fields, ...(settings.pedigreeCustomizer.fields || {}) }
+        };
+      }
+      pedOpts.ancestorGenerations = Math.max(0, Math.min(6, Number(pedOpts.ancestorGenerations ?? 3)));
+      pedOpts.descendantGenerations = Math.max(0, Math.min(5, Number(pedOpts.descendantGenerations ?? 0)));
+      pedOpts.showMainBird = pedOpts.showMainBird !== false;
+      if (!["top", "center", "bottom"].includes(pedOpts.boxAlign)) {
+        pedOpts.boxAlign = "top";
+      }
+      pedOpts.showLines = pedOpts.showLines === true;
+      pedOpts.highlightDuplicates = pedOpts.highlightDuplicates === true;
+      pedOpts.headerScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.headerScale ?? 1)));
+      pedOpts.textScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.textScale ?? 1)));
+      pedOpts.boxScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.boxScale ?? 1)));
+
+      syncControlsFromOpts();
+    }
+
+    function syncControlsFromOpts() {
+      document.getElementById("c_orientation").value = pedOpts.orientation || "landscape";
+      document.getElementById("c_theme").value = THEMES[pedOpts.theme] ? pedOpts.theme : "classic";
+      document.getElementById("c_boxMode").value = pedOpts.boxMode === "minimal" ? "minimal" : "full";
+      document.getElementById("c_boxAlign").value = ["top", "center", "bottom"].includes(pedOpts.boxAlign) ? pedOpts.boxAlign : "top";
+      document.getElementById("c_loftName").value = pedOpts.loftName || "My Pigeon Loft";
+      document.getElementById("c_bgUrl").value = pedOpts.bgUrl || "";
+
+      const op = Number(pedOpts.bgOpacity ?? 0.15);
+      const br = Number(pedOpts.bgBrightness ?? 1);
+      const ct = Number(pedOpts.bgContrast ?? 1);
+
+      document.getElementById("c_bgOpacity").value = op;
+      document.getElementById("c_bgBrightness").value = br;
+      document.getElementById("c_bgContrast").value = ct;
+      document.getElementById("c_headerSize").value = Number(pedOpts.headerScale ?? 1);
+      document.getElementById("c_textSize").value = Number(pedOpts.textScale ?? 1);
+      document.getElementById("c_boxScale").value = Number(pedOpts.boxScale ?? 1);
+      updateSliderLabels(op, br, ct);
+
+      const fp = pedOpts.floatingPhoto || {};
+      document.getElementById("p_showFloating").value = fp.enabled ? "true" : "false";
+      document.getElementById("p_x").value = Number(fp.x ?? 76);
+      document.getElementById("p_y").value = Number(fp.y ?? 72);
+      document.getElementById("p_w").value = Number(fp.widthPct ?? 18);
+      syncPhotoLockUI();
+      syncGenerationButtonsUI();
+
+      document.getElementById("f_showImage").checked = !!pedOpts.fields.image;
+      document.getElementById("f_showRing").checked = !!pedOpts.fields.ring;
+      document.getElementById("f_showName").checked = !!pedOpts.fields.name;
+      document.getElementById("f_showSex").checked = !!pedOpts.fields.sex;
+      document.getElementById("f_showStrain").checked = !!pedOpts.fields.strain;
+      document.getElementById("f_showColour").checked = !!pedOpts.fields.colour;
+      document.getElementById("f_showDob").checked = !!pedOpts.fields.dob;
+      document.getElementById("f_showLoft").checked = !!pedOpts.fields.loft;
+      document.getElementById("f_showStatus").checked = !!pedOpts.fields.status;
+      document.getElementById("f_showNotes").checked = !!pedOpts.fields.notes;
+      document.getElementById("f_showCompetitions").checked = !!pedOpts.fields.competitions;
+      document.getElementById("f_showMedals").checked = !!pedOpts.fields.medals;
+      document.getElementById("f_showLines").checked = !!pedOpts.showLines;
+      document.getElementById("f_highlightDuplicates").checked = !!pedOpts.highlightDuplicates;
+    }
+
+    function syncGenerationButtonsUI() {
+      const mainBtn = document.getElementById("toggleMainBirdBtn");
+      if (pedOpts.showMainBird) {
+        mainBtn.textContent = "👁️ Main Bird: Shown";
+        mainBtn.className = "btn btn-sm";
+      } else {
+        mainBtn.textContent = "🙈 Main Bird: Hidden (Start at Parents)";
+        mainBtn.className = "btn btn-sm btn-hidden-state";
+      }
+
+      document.getElementById("removeAncestorBtn").disabled = pedOpts.ancestorGenerations <= 0;
+      document.getElementById("removeDescendantBtn").disabled = pedOpts.descendantGenerations <= 0;
+      document.getElementById("genSummaryPill").textContent =
+        `Ancestor Gens: ${pedOpts.ancestorGenerations} • Descendant Gens: ${pedOpts.descendantGenerations}`;
+    }
+
+    function toggleMainBird() {
+      pedOpts.showMainBird = !pedOpts.showMainBird;
+      syncGenerationButtonsUI();
+      renderPedigreeSheet();
+    }
+
+    function addAncestorGen() {
+      if (pedOpts.ancestorGenerations >= 6) return;
+      pedOpts.ancestorGenerations += 1;
+      syncGenerationButtonsUI();
+      renderPedigreeSheet();
+    }
+
+    function removeAncestorGen() {
+      if (pedOpts.ancestorGenerations <= 0) return;
+      pedOpts.ancestorGenerations -= 1;
+      syncGenerationButtonsUI();
+      renderPedigreeSheet();
+    }
+
+    function addDescendantGen() {
+      if (pedOpts.descendantGenerations >= 5) return;
+      pedOpts.descendantGenerations += 1;
+      syncGenerationButtonsUI();
+      renderPedigreeSheet();
+    }
+
+    function removeDescendantGen() {
+      if (pedOpts.descendantGenerations <= 0) return;
+      pedOpts.descendantGenerations -= 1;
+      syncGenerationButtonsUI();
+      renderPedigreeSheet();
+    }
+
+    function updateSliderLabels(op, br, ct) {
+      document.getElementById("val_bgOpacity").textContent = `${Math.round(op * 100)}%`;
+      document.getElementById("val_bgBrightness").textContent = `${Math.round(br * 100)}%`;
+      document.getElementById("val_bgContrast").textContent = `${Math.round(ct * 100)}%`;
+
+      const fp = pedOpts.floatingPhoto || {};
+      document.getElementById("val_px").textContent = `${Math.round(fp.x ?? 76)}%`;
+      document.getElementById("val_py").textContent = `${Math.round(fp.y ?? 72)}%`;
+      document.getElementById("val_pw").textContent = `${Math.round(fp.widthPct ?? 18)}%`;
+
+      document.getElementById("val_headerSize").textContent = `${Math.round(Number(pedOpts.headerScale ?? 1) * 100)}%`;
+      document.getElementById("val_textSize").textContent = `${Math.round(Number(pedOpts.textScale ?? 1) * 100)}%`;
+      document.getElementById("val_boxScale").textContent = `${Math.round(Number(pedOpts.boxScale ?? 1) * 100)}%`;
+    }
+
+    function syncPhotoLockUI() {
+      const locked = !!pedOpts.floatingPhoto?.locked;
+      const btn = document.getElementById("lockPhotoBtn");
+      btn.textContent = locked ? "🔒 Locked" : "🔓 Unlocked";
+      btn.className = locked ? "btn btn-sm btn-locked" : "btn btn-sm";
+      document.getElementById("p_x").disabled = locked;
+      document.getElementById("p_y").disabled = locked;
+      document.getElementById("p_w").disabled = locked;
+    }
+
+    function togglePhotoLock() {
+      pedOpts.floatingPhoto.locked = !pedOpts.floatingPhoto.locked;
+      syncPhotoLockUI();
+      renderFloatingPhoto();
+    }
+
+    function updateFloatingPhoto(prop, value) {
+      if (pedOpts.floatingPhoto.locked && prop !== "enabled") return;
+      pedOpts.floatingPhoto[prop] = value;
+      updateSliderLabels(
+        Number(pedOpts.bgOpacity ?? 0.15),
+        Number(pedOpts.bgBrightness ?? 1),
+        Number(pedOpts.bgContrast ?? 1)
+      );
+      renderFloatingPhoto();
+    }
+
+    function resetFloatingPhoto() {
+      if (pedOpts.floatingPhoto.locked) return;
+      pedOpts.floatingPhoto = {
+        ...pedOpts.floatingPhoto,
+        x: 76,
+        y: 72,
+        widthPct: 18
+      };
+      syncControlsFromOpts();
+      renderFloatingPhoto();
+    }
+
+    function updateState(key, val) {
+      pedOpts[key] = val;
+      renderPedigreeSheet();
+    }
+
+    function updateRange(key, val) {
+      pedOpts[key] = Number(val);
+      updateSliderLabels(
+        Number(pedOpts.bgOpacity ?? 0.15),
+        Number(pedOpts.bgBrightness ?? 1),
+        Number(pedOpts.bgContrast ?? 1)
+      );
+      const layoutKeys = ["headerScale", "textScale", "boxScale"];
+      if (layoutKeys.includes(key)) {
+        // Box sizes change → connector lines need to reposition, so full re-render
+        renderPedigreeSheet();
+      } else {
+        applyThemeAndPageStyle();
+      }
+    }
+
+    function updateFieldToggle(fieldKey, checked) {
+      pedOpts.fields[fieldKey] = checked;
+      renderPedigreeSheet();
+    }
+
+    function updateLinesToggle(checked) {
+      pedOpts.showLines = !!checked;
+      renderPedigreeSheet();
+    }
+
+    function updateDuplicatesToggle(checked) {
+      pedOpts.highlightDuplicates = !!checked;
+      renderPedigreeSheet();
+    }
+
+    async function handleBgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (isServer) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("birdId", "pedigree_bg");
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          pedOpts.bgUrl = data.url;
+          document.getElementById("c_bgUrl").value = data.url;
+          renderPedigreeSheet();
+          return;
+        }
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pedOpts.bgUrl = reader.result;
+        document.getElementById("c_bgUrl").value = reader.result;
+        renderPedigreeSheet();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function savePedigreePrefs() {
+      settings.pedigreeCustomizer = pedOpts;
+      settings.loftName = pedOpts.loftName;
+      if (isServer) {
+        await fetch("/api/data", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ birds, settings })
+        });
+        alert("Pedigree preferences saved to settings.json!");
+      } else {
+        const db = await openIDB();
+        const tx = db.transaction("state", "readwrite");
+        tx.objectStore("state").put(settings, "settings");
+        alert("Pedigree preferences saved locally!");
+      }
+    }
+
+    function applyThemeAndPageStyle() {
+      const themeKey = THEMES[pedOpts.theme] ? pedOpts.theme : "classic";
+      const t = THEMES[themeKey];
+      const isPortrait = pedOpts.orientation === "portrait";
+      const boxModeClass = pedOpts.boxMode === "minimal" ? "box-minimal" : "box-full";
+      const boxAlign = ["top", "center", "bottom"].includes(pedOpts.boxAlign) ? pedOpts.boxAlign : "top";
+      const alignClass = `align-${boxAlign}`;
+
+      document.getElementById("dynamicPageStyle").textContent = `
+        @page {
+          size: A4 ${isPortrait ? "portrait" : "landscape"};
+          margin: 0;
+        }
+      `;
+
+      const root = document.documentElement;
+      root.style.setProperty("--ui-body-bg", t.uiBodyBg);
+      root.style.setProperty("--ui-panel-bg", t.uiPanelBg);
+      root.style.setProperty("--ui-text", t.uiText);
+      root.style.setProperty("--ui-muted", t.uiMuted);
+      root.style.setProperty("--ui-border", t.uiBorder);
+      root.style.setProperty("--ui-accent", t.uiAccent);
+      root.style.setProperty("--ui-btn-text", t.uiBtnText);
+
+      const sheet = document.getElementById("pedigreeSheet");
+      sheet.className = `pedigree-sheet ${isPortrait ? "portrait" : "landscape"} ${boxModeClass} ${alignClass}`;
+      sheet.style.setProperty("--ped-surface", t.surface);
+      sheet.style.setProperty("--ped-card-bg", t.cardBg);
+      sheet.style.setProperty("--ped-text", t.text);
+      sheet.style.setProperty("--ped-muted", t.muted);
+      sheet.style.setProperty("--ped-primary", t.primary);
+      sheet.style.setProperty("--ped-accent", t.accent);
+      sheet.style.setProperty("--ped-border", t.border);
+      sheet.style.setProperty("--ped-cock", t.cock);
+      sheet.style.setProperty("--ped-hen", t.hen);
+      sheet.style.setProperty("--ped-header-scale", String(Number(pedOpts.headerScale ?? 1)));
+      sheet.style.setProperty("--ped-text-scale", String(Number(pedOpts.textScale ?? 1)));
+      sheet.style.setProperty("--ped-box-scale", String(Number(pedOpts.boxScale ?? 1)));
+
+      const bgLayer = document.getElementById("sheetBgLayer");
+      const op = Number(pedOpts.bgOpacity ?? 0.15);
+      const br = Number(pedOpts.bgBrightness ?? 1);
+      const ct = Number(pedOpts.bgContrast ?? 1);
+
+      bgLayer.style.opacity = String(op);
+      bgLayer.style.filter = `brightness(${br}) contrast(${ct})`;
+
+      if (pedOpts.bgUrl && pedOpts.bgUrl.trim()) {
+        bgLayer.style.backgroundImage = `url("${pedOpts.bgUrl.trim().replace(/"/g, "&quot;")}")`;
+      } else {
+        bgLayer.style.backgroundImage = "none";
+      }
+    }
+
+    function findBirdById(id) {
+      return birds.find((b) => b.id === id) || null;
+    }
+
+    function findBirdByRingOrName(query) {
+      const q = (query || "").trim().toLowerCase();
+      const unk = ((settings.unknownParentPlaceholder || "?").trim() || "?").toLowerCase();
+      if (!q || q === unk) return null;
+      return (
+        birds.find((b) => (b.ring || "").trim().toLowerCase() === q) ||
+        birds.find((b) => (b.name || "").trim().toLowerCase() === q) ||
+        null
+      );
+    }
+
+    function resolveParent(bird, role) {
+      if (!bird) return null;
+      const idField = role === "sire" ? bird.sireId : bird.damId;
+      const textField = role === "sire" ? bird.sire : bird.dam;
+      if (idField) {
+        const found = findBirdById(idField);
+        if (found) return found;
+      }
+      return findBirdByRingOrName(textField);
+    }
+
+    function isChildOfBird(candidate, parentBird) {
+      if (!candidate || !parentBird) return false;
+      if (candidate.sireId && candidate.sireId === parentBird.id) return true;
+      if (candidate.damId && candidate.damId === parentBird.id) return true;
+
+      const parentNames = [parentBird.ring, parentBird.name]
+        .map((v) => (v || "").trim().toLowerCase())
+        .filter(Boolean);
+      if (!parentNames.length) return false;
+
+      const cSire = (candidate.sire || "").trim().toLowerCase();
+      const cDam = (candidate.dam || "").trim().toLowerCase();
+      return parentNames.includes(cSire) || parentNames.includes(cDam);
+    }
+
+    function findChildrenOfBird(parentBird) {
+      if (!parentBird) return [];
+      return birds.filter((b) => b.id !== parentBird.id && isChildOfBird(b, parentBird));
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* =========================================================
+       Competition Wins & Placement Medals
+       ========================================================= */
+
+    /* Format a single competition event into one line, eg:
+       "Placed 2nd in Fed PRCA moana contest hosted by PRCA from Woomera - 600km in 5h34m22s"
+       Optional pieces are only included when their field exists.
+       Level prefix (Club/Fed/Joint) is only added when the field matches
+       one of those values — otherwise it is skipped. */
+    function formatCompetitionLine(ev) {
+      if (!ev || ev.type !== "Competition") return "";
+      const placement = ev.placement;
+      if (!placement) return "";      // require a placement
+      if (!ev.competition) return ""; // require competition name
+
+      let line = `Placed ${placement} in`;
+
+      const validLevels = ["Club", "Fed", "Joint"];
+      if (ev.level && validLevels.includes(ev.level)) {
+        line += ` ${ev.level}`;
+      }
+
+      line += ` ${ev.competition}`;
+      if (ev.club) line += ` hosted by ${ev.club}`;
+      if (ev.station) line += ` from ${ev.station}`;
+      if (ev.distance) line += ` - ${ev.distance}`;
+      if (ev.trap) line += ` in ${ev.trap}`;
+
+      return line;
+    }
+
+    /* Returns an array of formatted competition-win lines for a bird,
+       newest first (by event date). */
+    function getCompetitionLines(bird) {
+      if (!bird || !Array.isArray(bird.events)) return [];
+      const list = bird.events
+        .filter((ev) => ev && ev.type === "Competition" && ev.placement && ev.competition)
+        .slice()
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      return list.map(formatCompetitionLine).filter(Boolean);
+    }
+
+    /* Returns medal emoji HTML for the top 3 placements only.
+       Each placement tier (1st/2nd/3rd) shows once if the bird has at
+       least one competition win at that placement. */
+    function getMedalsHtml(bird) {
+      if (!bird || !Array.isArray(bird.events)) return "";
+      let has1 = false, has2 = false, has3 = false;
+      bird.events.forEach((ev) => {
+        if (!ev || ev.type !== "Competition" || !ev.placement) return;
+        if (ev.placement === "1st") has1 = true;
+        else if (ev.placement === "2nd") has2 = true;
+        else if (ev.placement === "3rd") has3 = true;
+      });
+      let html = "";
+      if (has1) html += ' <span class="placement-medal" title="1st place">🥇</span>';
+      if (has2) html += ' <span class="placement-medal" title="2nd place">🥈</span>';
+      if (has3) html += ' <span class="placement-medal" title="3rd place">🥉</span>';
+      return html;
+    }
+
+    function renderFloatingPhoto() {
+      const el = document.getElementById("movablePhoto");
+      const birdId = getQueryBirdId();
+      const rootBird = findBirdById(birdId) || birds[0] || null;
+      const fp = pedOpts.floatingPhoto || {};
+      const photoUrl = rootBird?.photos && rootBird.photos.length > 0 ? rootBird.photos[0].url : "";
+
+      if (!fp.enabled || !photoUrl) {
+        el.style.display = "none";
+        el.innerHTML = "";
+        return;
+      }
+
+      const locked = !!fp.locked;
+      el.style.display = "block";
+      el.className = "movable-pigeon-photo" + (locked ? " locked" : "");
+      el.style.left = `${fp.x ?? 76}%`;
+      el.style.top = `${fp.y ?? 72}%`;
+      el.style.width = `${fp.widthPct ?? 18}%`;
+      el.innerHTML = `
+        <img src="${esc(photoUrl)}" alt="Pigeon photo" />
+        <span class="photo-lock-tag">${locked ? "🔒 Locked" : "✥ Drag"}</span>
+      `;
+    }
+
+    (function setupPhotoDrag() {
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origX = 0;
+      let origY = 0;
+
+      document.addEventListener("pointerdown", (e) => {
+        const el = e.target.closest("#movablePhoto");
+        if (!el || pedOpts.floatingPhoto?.locked) return;
+        dragging = true;
+        el.classList.add("dragging");
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = Number(pedOpts.floatingPhoto.x ?? 76);
+        origY = Number(pedOpts.floatingPhoto.y ?? 72);
+      });
+
+      document.addEventListener("pointermove", (e) => {
+        if (!dragging || pedOpts.floatingPhoto?.locked) return;
+        const sheet = document.getElementById("pedigreeSheet");
+        const rect = sheet.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const dxPct = ((e.clientX - startX) / rect.width) * 100;
+        const dyPct = ((e.clientY - startY) / rect.height) * 100;
+        const nextX = Math.max(0, Math.min(88, Math.round(origX + dxPct)));
+        const nextY = Math.max(0, Math.min(88, Math.round(origY + dyPct)));
+
+        pedOpts.floatingPhoto.x = nextX;
+        pedOpts.floatingPhoto.y = nextY;
+        document.getElementById("p_x").value = nextX;
+        document.getElementById("p_y").value = nextY;
+        updateSliderLabels(
+          Number(pedOpts.bgOpacity ?? 0.15),
+          Number(pedOpts.bgBrightness ?? 1),
+          Number(pedOpts.bgContrast ?? 1)
+        );
+        renderFloatingPhoto();
+      });
+
+      document.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        document.getElementById("movablePhoto").classList.remove("dragging");
+      });
+    })();
+
+    function renderNode(slot, opts) {
+      const unk = (settings.unknownParentPlaceholder || "?").trim() || "?";
+      const b = slot.bird;
+      const sexClass = slot.expectedSex === "Cock" ? "cock" : slot.expectedSex === "Hen" ? "hen" : "";
+      const isDuplicate = !!(b && opts && opts.dupeIds && opts.dupeIds.has(b.id));
+
+      if (!b) {
+        return `
+          <div class="bird-slot" data-bird-id="">
+            <div class="node-card ${sexClass} empty">
+              <div class="node-role">${esc(slot.role)}</div>
+              <div class="node-ring">${esc(slot.fallback || unk)}</div>
+              <div class="node-line node-muted">${esc(slot.emptyText || "Unrecorded")}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const lines = [];
+      if (pedOpts.fields.name && b.name) lines.push(`<div class="node-line"><strong>Name:</strong> ${esc(b.name)}</div>`);
+      if (pedOpts.fields.sex && b.sex) lines.push(`<div class="node-line"><strong>Sex:</strong> ${esc(b.sex)}</div>`);
+      if (pedOpts.fields.strain && b.strain) lines.push(`<div class="node-line"><strong>Strain:</strong> ${esc(b.strain)}</div>`);
+      if (pedOpts.fields.colour && b.colour) lines.push(`<div class="node-line"><strong>Colour:</strong> ${esc(b.colour)}</div>`);
+      if (pedOpts.fields.dob && b.dob) lines.push(`<div class="node-line"><strong>DOB:</strong> ${esc(b.dob)}</div>`);
+      if (pedOpts.fields.loft && b.loft) lines.push(`<div class="node-line"><strong>Loft:</strong> ${esc(b.loft)}</div>`);
+      if (pedOpts.fields.status) {
+        const st = `${b.living || "Yes"} • Owned: ${b.owned || "Yes"}`;
+        lines.push(`<div class="node-line"><strong>Status:</strong> ${esc(st)}</div>`);
+      }
+      if (pedOpts.fields.notes && b.notes) {
+        lines.push(`<div class="node-notes"><strong>Notes:</strong> ${esc(b.notes)}</div>`);
+      }
+
+      // Competition wins list (only when checkbox is on)
+      if (pedOpts.fields.competitions) {
+        const comps = getCompetitionLines(b);
+        if (comps.length > 0) {
+          lines.push(
+            `<div class="node-competitions">` +
+              comps.map((c) => `<div class="competition-line">${esc(c)}</div>`).join("") +
+            `</div>`
+          );
+        }
+      }
+
+      const ringTitle = pedOpts.fields.ring ? (b.ring || b.name || unk) : (b.name || b.ring || unk);
+      const medalsHtml = pedOpts.fields.medals ? getMedalsHtml(b) : "";
+      const photoUrl = pedOpts.fields.image && b.photos && b.photos.length > 0 ? b.photos[0].url : "";
+      const hasExternalPhoto = Boolean(photoUrl);
+
+      return `
+        <div class="bird-slot ${hasExternalPhoto ? "with-external-photo" : ""}" data-bird-id="${esc(b.id)}">
+          <div class="node-card ${sexClass}${isDuplicate ? " duplicate" : ""}" onclick="window.location.href='pedigree.html?id=${encodeURIComponent(b.id)}'">
+            <div class="node-role">${esc(slot.role)}</div>
+            <div class="node-ring">${esc(ringTitle)}${medalsHtml}</div>
+            ${lines.join("")}
+          </div>
+          ${hasExternalPhoto ? `
+            <div class="external-photo-box" onclick="window.location.href='pedigree.html?id=${encodeURIComponent(b.id)}'" title="Open ${esc(ringTitle)} pedigree">
+              <img src="${esc(photoUrl)}" alt="${esc(ringTitle)}" />
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function buildColumns(rootBird) {
+      const cols = [];
+
+      // Descendant columns (furthest descendant -> closer -> children)
+      if (pedOpts.descendantGenerations > 0) {
+        const descLevels = [];
+        let currentBirds = [rootBird];
+        for (let d = 1; d <= pedOpts.descendantGenerations; d++) {
+          const nextSlots = [];
+          currentBirds.forEach((parentBird) => {
+            if (!parentBird) return;
+            const kids = findChildrenOfBird(parentBird);
+            const labelPrefix = d === 1 ? "Child" : d === 2 ? "Grandchild" : `Gen +${d} Offspring`;
+            if (kids.length === 0) {
+              nextSlots.push({
+                bird: null,
+                fallback: "—",
+                role: `${labelPrefix} of ${parentBird.ring || parentBird.name || "Bird"}`,
+                expectedSex: "",
+                emptyText: "No recorded offspring"
+              });
+            } else {
+              kids.forEach((kid) => {
+                nextSlots.push({
+                  bird: kid,
+                  role: `${labelPrefix} (${kid.sex || "?"})`,
+                  expectedSex: kid.sex || "",
+                  linkToId: parentBird.id
+                });
+              });
+            }
+          });
+          descLevels.push({
+            title: d === 1 ? "Children" : d === 2 ? "Grandchildren" : `Descendant Gen +${d}`,
+            slots: nextSlots
+          });
+          currentBirds = nextSlots.map((s) => s.bird).filter(Boolean);
+        }
+
+        // Render descendants left-to-right from furthest descendant toward root
+        for (let i = descLevels.length - 1; i >= 0; i--) {
+          cols.push(descLevels[i]);
+        }
+      }
+
+      // Main bird column (if shown)
+      if (pedOpts.showMainBird) {
+        cols.push({
+          title: "Main Bird",
+          slots: [{ bird: rootBird, role: "Subject Bird", expectedSex: rootBird.sex }]
+        });
+      }
+
+      // Ancestor columns: if Main Bird is hidden, Gen 1 of ancestors is Father (Sire) & Mother (Dam)
+      let prevSlots = pedOpts.showMainBird
+        ? [{ bird: rootBird, role: "Subject" }]
+        : [
+            { bird: resolveParent(rootBird, "sire"), fallback: rootBird.sire, role: "Father (Sire)", expectedSex: "Cock", linkToId: rootBird.id },
+            { bird: resolveParent(rootBird, "dam"), fallback: rootBird.dam, role: "Mother (Dam)", expectedSex: "Hen", linkToId: rootBird.id }
+          ];
+
+      if (!pedOpts.showMainBird && pedOpts.ancestorGenerations >= 1) {
+        cols.push({
+          title: "Father & Mother",
+          slots: prevSlots
+        });
+      }
+
+      const startLevel = pedOpts.showMainBird ? 1 : 2;
+      for (let level = startLevel; level <= pedOpts.ancestorGenerations; level++) {
+        const nextSlots = [];
+        prevSlots.forEach((slot) => {
+          const b = slot.bird;
+          const parentBirdId = b ? b.id : "";
+          if (level === 1 && pedOpts.showMainBird) {
+            nextSlots.push({
+              bird: resolveParent(b, "sire"),
+              fallback: b?.sire,
+              role: "Father (Sire)",
+              expectedSex: "Cock",
+              linkToId: parentBirdId
+            });
+            nextSlots.push({
+              bird: resolveParent(b, "dam"),
+              fallback: b?.dam,
+              role: "Mother (Dam)",
+              expectedSex: "Hen",
+              linkToId: parentBirdId
+            });
+          } else {
+            nextSlots.push({
+              bird: resolveParent(b, "sire"),
+              fallback: b?.sire,
+              role: `${slot.role}'s Sire`,
+              expectedSex: "Cock",
+              linkToId: parentBirdId
+            });
+            nextSlots.push({
+              bird: resolveParent(b, "dam"),
+              fallback: b?.dam,
+              role: `${slot.role}'s Dam`,
+              expectedSex: "Hen",
+              linkToId: parentBirdId
+            });
+          }
+        });
+
+        const colTitle =
+          level === 1
+            ? "Father & Mother"
+            : level === 2
+              ? "Grandparents"
+              : level === 3
+                ? "Great-Grandparents"
+                : `Ancestor Gen ${level}`;
+
+        cols.push({
+          title: colTitle,
+          slots: nextSlots
+        });
+        prevSlots = nextSlots;
+      }
+
+      return cols;
+    }
+
+    /* Count how many times each bird id appears across the whole sheet,
+       so duplicates (e.g. same grandparent on both sides) can be highlighted. */
+    function collectDuplicateBirdIds(cols) {
+      const counts = new Map();
+      cols.forEach((col) => {
+        col.slots.forEach((s) => {
+          if (s.bird && s.bird.id) {
+            counts.set(s.bird.id, (counts.get(s.bird.id) || 0) + 1);
+          }
+        });
+      });
+      const dupes = new Set();
+      counts.forEach((count, id) => {
+        if (count >= 2) dupes.add(id);
+      });
+      return dupes;
+    }
+
+    /* Draw connector lines between adjacent generation columns as an SVG overlay.
+       In Full mode, boxes fill the column so lines are horizontal.
+       In Minimal/Centred/Bottom modes, boxes collapse and stack, so we draw
+       bent elbows (horizontal stub -> vertical riser -> horizontal stub)
+       from each child box's centre to its parent box's centre. */
+    function drawConnectorLines(cols) {
+      const grid = document.querySelector(".gen-grid");
+      if (!grid) return;
+
+      // Remove any prior overlay
+      grid.querySelectorAll(".connector-svg").forEach((el) => el.remove());
+      if (!pedOpts.showLines) return;
+
+      const gridRect = grid.getBoundingClientRect();
+      const colEls = Array.from(grid.querySelectorAll(".gen-col"));
+      if (colEls.length < 2) return;
+
+      const stroke = getComputedStyle(document.getElementById("pedigreeSheet"))
+        .getPropertyValue("--ped-muted").trim() || "#64748b";
+
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "connector-svg");
+      svg.setAttribute("viewBox", `0 0 ${gridRect.width} ${gridRect.height}`);
+      svg.setAttribute("preserveAspectRatio", "none");
+
+      // Walk each pair of adjacent columns and connect where slot.linkToId matches
+      for (let i = 0; i < colEls.length - 1; i++) {
+        const childCol = colEls[i + 1];
+        const parentCol = colEls[i];
+
+        const parentSlotEls = Array.from(parentCol.querySelectorAll(".bird-slot"));
+        const childSlotEls = Array.from(childCol.querySelectorAll(".bird-slot"));
+        if (!parentSlotEls.length || !childSlotEls.length) continue;
+
+        const parentByBirdId = new Map();
+        parentSlotEls.forEach((el) => {
+          const id = el.getAttribute("data-bird-id");
+          if (id) parentByBirdId.set(id, el);
+        });
+
+        const parentColIndex = i;
+        const childColIndex = i + 1;
+        const parentColData = cols[parentColIndex];
+        const childColData = cols[childColIndex];
+        if (!parentColData || !childColData) continue;
+
+        childColData.slots.forEach((slot, idx) => {
+          const childEl = childSlotEls[idx];
+          if (!childEl) return;
+          const parentId = slot.linkToId;
+          if (!parentId) return;
+          const parentEl = parentByBirdId.get(parentId);
+          if (!parentEl) return;
+
+          const childBox = childEl.querySelector(".node-card") || childEl;
+          const parentBox = parentEl.querySelector(".node-card") || parentEl;
+
+          const cRect = childBox.getBoundingClientRect();
+          const pRect = parentBox.getBoundingClientRect();
+
+          const cy1 = cRect.top - gridRect.top + cRect.height / 2;
+          const cy2 = pRect.top - gridRect.top + pRect.height / 2;
+
+          const childLeft = cRect.left - gridRect.left;
+          const parentRight = pRect.left - gridRect.left + pRect.width;
+
+          const x1 = parentRight;
+          const x2 = childLeft;
+          const midX = (x1 + x2) / 2;
+
+          let pathD;
+          if (Math.abs(cy1 - cy2) < 1.5) {
+            pathD = `M ${x1} ${cy1} L ${x2} ${cy2}`;
+          } else {
+            pathD = `M ${x1} ${cy2} H ${midX} V ${cy1} H ${x2}`;
+          }
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", pathD);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", stroke);
+          path.setAttribute("stroke-width", "1.5");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("stroke-linejoin", "round");
+          path.setAttribute("opacity", "0.7");
+          svg.appendChild(path);
+        });
+      }
+
+      grid.appendChild(svg);
+    }
+
+    function renderPedigreeSheet() {
+      applyThemeAndPageStyle();
+      renderFloatingPhoto();
+
+      const birdId = getQueryBirdId();
+      const rootBird = findBirdById(birdId) || birds[0] || null;
+      const content = document.getElementById("sheetContent");
+
+      if (!rootBird) {
+        content.innerHTML = `<p>No bird record found. <a href="index.html">Return to loft</a>.</p>`;
+        return;
+      }
+
+      document.getElementById("backToBirdLink").href = `index.html#bird/${encodeURIComponent(rootBird.id)}`;
+
+      const cols = buildColumns(rootBird);
+      const dupeIds = pedOpts.highlightDuplicates ? collectDuplicateBirdIds(cols) : new Set();
+
+      const subjectBits = [
+        rootBird.ring || "No Ring",
+        rootBird.name ? `"${rootBird.name}"` : "",
+        rootBird.sex ? `(${rootBird.sex})` : "",
+        rootBird.strain ? `Strain: ${rootBird.strain}` : "",
+        rootBird.colour ? `Colour: ${rootBird.colour}` : "",
+        rootBird.dob ? `DOB: ${rootBird.dob}` : ""
+      ].filter(Boolean).join(" • ");
+
+      content.innerHTML = `
+        <div class="sheet-header">
+          <div>
+            <h1 class="sheet-loft">${esc(pedOpts.loftName)}</h1>
+            <div class="sheet-subject"><strong>Lineage:</strong> ${esc(subjectBits)}</div>
+          </div>
+          <span class="sheet-badge">${cols.length} Generation${cols.length === 1 ? "" : "s"} • A4</span>
+        </div>
+
+        <div class="gen-grid">
+          ${cols.map((col) => `
+            <div class="gen-col">
+              <div class="gen-title">${esc(col.title)}</div>
+              ${col.slots.map((s) => renderNode(s, { dupeIds })).join("")}
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      // Connector lines are measured from real DOM box positions,
+      // so they need to be drawn after the HTML is in the document.
+      requestAnimationFrame(() => {
+        drawConnectorLines(cols);
+      });
+    }
+
+    (async function init() {
+      await loadData();
+      renderPedigreeSheet();
+    })();
+  </script>
+</body>
+</html>

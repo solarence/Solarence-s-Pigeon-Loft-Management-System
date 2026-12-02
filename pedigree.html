@@ -511,7 +511,7 @@
       border-top: 1px dashed var(--ped-border);
     }
 
-    /* Competition wins block inside the node-card */
+    /* Competition wins & history events block inside the node-card */
     .node-competitions {
       margin-top: 4px;
       padding-top: 4px;
@@ -591,6 +591,51 @@
       pointer-events: none;
     }
 
+    .lineage-title-box {
+      font-size: calc(0.75rem * var(--ped-header-scale, 1));
+      font-weight: 800;
+      padding: 6px 12px;
+      border: 1px solid var(--ped-primary);
+      border-radius: 6px;
+      color: var(--ped-primary);
+      background: var(--ped-card-bg);
+    }
+
+    .floating-bird-info {
+      position: absolute;
+      z-index: 14;
+      min-width: 150px;
+      min-height: 55px;
+      width: 230px;
+      height: auto;
+      max-width: 70%;
+      padding: 9px 12px;
+      overflow: auto;
+      resize: both;
+      border: 2px solid var(--ped-primary);
+      border-radius: 8px;
+      background: var(--ped-card-bg);
+      color: var(--ped-text);
+      box-shadow: 0 6px 18px rgba(0,0,0,.18);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      font-size: var(--bird-info-font-size, 12px);
+    }
+    .floating-bird-info.dragging { cursor: grabbing; }
+    .floating-bird-info.locked { cursor: default; resize: none; }
+    .floating-bird-info strong { color: var(--ped-primary); }
+
+    .sheet-footer {
+      flex-shrink: 0;
+      margin-top: 6px;
+      padding-top: 3px;
+      text-align: center;
+      font-size: 7px;
+      line-height: 1.2;
+      color: var(--ped-muted);
+    }
+
     .photo-lock-tag {
       position: absolute;
       top: 5px;
@@ -614,6 +659,7 @@
       .photo-lock-tag {
         display: none !important;
       }
+      .floating-bird-info { resize: none !important; }
       .sheet-stage {
         overflow: visible !important;
         padding: 0 !important;
@@ -662,11 +708,13 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a class="btn" id="backToBirdLink" href="index.html">← Back to Bird</a>
         <button class="btn" onclick="savePedigreePrefs()">💾 Save Preferences</button>
+        <button class="btn" onclick="savePedigreeTemplate()">📥 Save Template</button>
+        <button class="btn" onclick="document.getElementById('pedigreeTemplateFile').click()">📂 Load Template</button>
+        <input type="file" id="pedigreeTemplateFile" accept=".json,application/json" style="display:none" onchange="loadPedigreeTemplate(event)" />
         <button class="btn btn-primary" onclick="window.print()">🖨️ Print A4 / PDF</button>
       </div>
     </div>
 
-    <!-- Generations & Main Bird Controls -->
     <div class="gen-controls-row" style="margin-top:0; padding-top:0; border-top:none;">
       <button type="button" class="btn btn-sm" id="toggleMainBirdBtn" onclick="toggleMainBird()">👁️ Main Bird: Shown</button>
 
@@ -826,6 +874,36 @@
       </div>
     </div>
 
+    <div class="sub-bar">
+      <div class="sub-bar-title">Chosen Bird Header Information</div>
+      <div class="photo-controls-grid">
+        <div class="ctrl-group">
+          <label for="headerInfoMode">Information Placement</label>
+          <select id="headerInfoMode" onchange="updateHeaderInfo('mode', this.value)">
+            <option value="header">In page header</option>
+            <option value="floating">Separate movable information box</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label for="headerInfoLock">Information Box</label>
+          <button type="button" class="btn btn-sm" id="headerInfoLock" onclick="toggleInfoLock()">🔓 Unlocked</button>
+        </div>
+        <div class="ctrl-group">
+          <label for="birdInfoFontSize"><span>Information Box Font Size</span><span class="ctrl-val" id="val_birdInfoFontSize">12px</span></label>
+          <input type="range" id="birdInfoFontSize" min="8" max="24" step="1" value="12" oninput="updateFloatingInfoFont(this.value)" />
+        </div>
+      </div>
+      <div class="checks-box" style="margin-top:8px;">
+        <strong style="font-size:0.82rem; color:var(--ui-muted); margin-right:4px;">Show in chosen bird information:</strong>
+        <label><input type="checkbox" id="h_showRing" onchange="updateHeaderField('ring', this.checked)" checked /> Band / Ring</label>
+        <label><input type="checkbox" id="h_showName" onchange="updateHeaderField('name', this.checked)" checked /> Alias</label>
+        <label><input type="checkbox" id="h_showSex" onchange="updateHeaderField('sex', this.checked)" checked /> Sex</label>
+        <label><input type="checkbox" id="h_showStrain" onchange="updateHeaderField('strain', this.checked)" checked /> Strain</label>
+        <label><input type="checkbox" id="h_showColour" onchange="updateHeaderField('colour', this.checked)" checked /> Colour</label>
+        <label><input type="checkbox" id="h_showDob" onchange="updateHeaderField('dob', this.checked)" checked /> Date of Birth</label>
+      </div>
+    </div>
+
     <div class="checks-box">
       <strong style="font-size:0.82rem; color:var(--ui-muted); margin-right:4px;">Bird Card Display:</strong>
       <label><input type="checkbox" id="f_showImage" onchange="updateFieldToggle('image', this.checked)" /> Display image</label>
@@ -835,11 +913,26 @@
       <label><input type="checkbox" id="f_showStrain" onchange="updateFieldToggle('strain', this.checked)" /> Strain</label>
       <label><input type="checkbox" id="f_showColour" onchange="updateFieldToggle('colour', this.checked)" /> Colour</label>
       <label><input type="checkbox" id="f_showDob" onchange="updateFieldToggle('dob', this.checked)" /> Date of Birth</label>
+      <label><input type="checkbox" id="f_showAge" onchange="updateFieldToggle('age', this.checked)" /> Age</label>
+      <label><input type="checkbox" id="f_showClub" onchange="updateFieldToggle('club', this.checked)" /> Club Association</label>
       <label><input type="checkbox" id="f_showLoft" onchange="updateFieldToggle('loft', this.checked)" /> Loft</label>
       <label><input type="checkbox" id="f_showStatus" onchange="updateFieldToggle('status', this.checked)" /> Living / Owned</label>
+      <label><input type="checkbox" id="f_showTransfer" onchange="updateFieldToggle('transfer', this.checked)" /> Transfer / Ownership</label>
+      <label><input type="checkbox" id="f_showSire" onchange="updateFieldToggle('sire', this.checked)" /> Sire</label>
+      <label><input type="checkbox" id="f_showDam" onchange="updateFieldToggle('dam', this.checked)" /> Dam</label>
+      <label><input type="checkbox" id="f_showOffspring" onchange="updateFieldToggle('offspring', this.checked)" /> Offspring</label>
       <label><input type="checkbox" id="f_showNotes" onchange="updateFieldToggle('notes', this.checked)" /> Notes</label>
       <label><input type="checkbox" id="f_showCompetitions" onchange="updateFieldToggle('competitions', this.checked)" /> Competition Wins</label>
       <label><input type="checkbox" id="f_showMedals" onchange="updateFieldToggle('medals', this.checked)" /> Placement Medals (Top 3)</label>
+      <label><input type="checkbox" id="f_showAwardCups" onchange="updateFieldToggle('awardCups', this.checked)" /> Award Cups (🏆)</label>
+      <label><input type="checkbox" id="f_showAcquired" onchange="updateFieldToggle('acquired', this.checked)" /> Acquired Events</label>
+      <label><input type="checkbox" id="f_showFeedChange" onchange="updateFieldToggle('feedChange', this.checked)" /> Feed Changes</label>
+      <label><input type="checkbox" id="f_showHealth" onchange="updateFieldToggle('health', this.checked)" /> Health Updates</label>
+      <label><input type="checkbox" id="f_showMovement" onchange="updateFieldToggle('movement', this.checked)" /> Movements</label>
+      <label><input type="checkbox" id="f_showTraining" onchange="updateFieldToggle('training', this.checked)" /> Training</label>
+      <label><input type="checkbox" id="f_showDeaccession" onchange="updateFieldToggle('deaccession', this.checked)" /> Deaccession Events</label>
+      <label><input type="checkbox" id="f_showHistory" onchange="updateFieldToggle('history', this.checked)" /> History</label>
+      <label><input type="checkbox" id="f_showDocuments" onchange="updateFieldToggle('documents', this.checked)" /> Documents</label>
       <label style="border-left:1px solid var(--ui-border); padding-left:12px;">
         <input type="checkbox" id="f_showLines" onchange="updateLinesToggle(this.checked)" /> Show Connector Lines
       </label>
@@ -854,6 +947,7 @@
     <div class="pedigree-sheet landscape box-full align-top" id="pedigreeSheet">
       <div class="sheet-bg-layer" id="sheetBgLayer"></div>
       <div class="movable-pigeon-photo" id="movablePhoto" style="display:none;"></div>
+      <div class="floating-bird-info" id="floatingBirdInfo" style="display:none;"></div>
       <div class="sheet-content" id="sheetContent"></div>
     </div>
   </div>
@@ -970,6 +1064,34 @@
       }
     };
 
+    const DEFAULT_CLUB_CODES = [
+      { code: "PRF", org: "Pigeon Racing Federation of Western Australia (AUS)" },
+      { code: "SAHPA", org: "South Australian Homing Pigeon Association (AUS)" },
+      { code: "VHA", org: "Victorian Homing Association (AUS)" },
+      { code: "VPO", org: "Victorian Pigeon Organisation (AUS)" },
+      { code: "WPF", org: "Western Pigeon Federation (AUS)" },
+      { code: "GMPF", org: "Greater Melbourne Pigeon Federation (AUS)" },
+      { code: "CCF", org: "Central Cumberland Federation (AUS)" },
+      { code: "SCF", org: "South Coast Pigeon Federation (AUS)" },
+      { code: "QPF", org: "Queensland Racing Pigeon Federation (AUS)" },
+      { code: "ANPA", org: "Australian National Pigeon Association (AUS)" },
+      { code: "GB", org: "Royal Pigeon Racing Association (UK)" },
+      { code: "NEHU", org: "North of England Homing Union (UK)" },
+      { code: "NWHU", org: "North West Homing Union (UK)" },
+      { code: "SHU", org: "Scottish Homing Union (UK)" },
+      { code: "WHU", org: "Welsh Homing Pigeon Union (UK)" },
+      { code: "IHU", org: "Irish Homing Union (IRE)" },
+      { code: "BELG", org: "Belgian Registered (KBDB)" },
+      { code: "NL", org: "Nederlandse Postduivenhouders Organisatie (NED)" },
+      { code: "DV", org: "Verband Deutscher Brieftaubenzüchter (GER)" },
+      { code: "FR", org: "Fédération Colombophile Française (FRA)" },
+      { code: "AU", org: "American Racing Pigeon Union (USA)" },
+      { code: "IF", org: "International Federation of American Homing Pigeon Fanciers (USA)" },
+      { code: "CU", org: "Canadian Racing Pigeon Union (CAN)" },
+      { code: "NZRPA", org: "New Zealand Racing Pigeon Association (NZ)" },
+      { code: "ZA", org: "South African National Pigeon Organisation (RSA)" }
+    ];
+
     let birds = [];
     let settings = {};
     let isServer = false;
@@ -985,6 +1107,9 @@
       ancestorGenerations: 3,
       descendantGenerations: 0,
       loftName: "My Pigeon Loft",
+      headerInfoMode: "header",
+      headerFields: { ring: true, name: true, sex: true, strain: true, colour: true, dob: true },
+      floatingInfo: { x: 2, y: 12, width: 230, fontSize: 12, locked: false },
       bgUrl: "",
       bgOpacity: 0.15,
       bgBrightness: 1,
@@ -1007,11 +1132,26 @@
         strain: true,
         colour: true,
         dob: true,
+        age: false,
+        club: false,
         loft: false,
         status: false,
+        transfer: false,
+        sire: false,
+        dam: false,
+        offspring: false,
         notes: false,
         competitions: false,
-        medals: false
+        medals: false,
+        awardCups: false,
+        acquired: false,
+        feedChange: false,
+        health: false,
+        movement: false,
+        training: false,
+        deaccession: false,
+        history: false,
+        documents: false
       }
     };
 
@@ -1063,7 +1203,9 @@
           ...pedOpts,
           ...settings.pedigreeCustomizer,
           floatingPhoto: { ...pedOpts.floatingPhoto, ...(settings.pedigreeCustomizer.floatingPhoto || {}) },
-          fields: { ...pedOpts.fields, ...(settings.pedigreeCustomizer.fields || {}) }
+          fields: { ...pedOpts.fields, ...(settings.pedigreeCustomizer.fields || {}) },
+          headerFields: { ...pedOpts.headerFields, ...(settings.pedigreeCustomizer.headerFields || {}) },
+          floatingInfo: { ...pedOpts.floatingInfo, ...(settings.pedigreeCustomizer.floatingInfo || {}) }
         };
       }
       pedOpts.ancestorGenerations = Math.max(0, Math.min(6, Number(pedOpts.ancestorGenerations ?? 3)));
@@ -1108,6 +1250,13 @@
       document.getElementById("p_w").value = Number(fp.widthPct ?? 18);
       syncPhotoLockUI();
       syncGenerationButtonsUI();
+      document.getElementById("headerInfoMode").value = pedOpts.headerInfoMode || "header";
+      ["ring", "name", "sex", "strain", "colour", "dob"].forEach((key) => {
+        document.getElementById(`h_show${key[0].toUpperCase()}${key.slice(1)}`).checked = pedOpts.headerFields?.[key] !== false;
+      });
+      document.getElementById("birdInfoFontSize").value = Number(pedOpts.floatingInfo?.fontSize ?? 12);
+      document.getElementById("val_birdInfoFontSize").textContent = `${Number(pedOpts.floatingInfo?.fontSize ?? 12)}px`;
+      syncInfoLockUI();
 
       document.getElementById("f_showImage").checked = !!pedOpts.fields.image;
       document.getElementById("f_showRing").checked = !!pedOpts.fields.ring;
@@ -1116,11 +1265,26 @@
       document.getElementById("f_showStrain").checked = !!pedOpts.fields.strain;
       document.getElementById("f_showColour").checked = !!pedOpts.fields.colour;
       document.getElementById("f_showDob").checked = !!pedOpts.fields.dob;
+      document.getElementById("f_showAge").checked = !!pedOpts.fields.age;
+      document.getElementById("f_showClub").checked = !!pedOpts.fields.club;
       document.getElementById("f_showLoft").checked = !!pedOpts.fields.loft;
       document.getElementById("f_showStatus").checked = !!pedOpts.fields.status;
+      document.getElementById("f_showTransfer").checked = !!pedOpts.fields.transfer;
+      document.getElementById("f_showSire").checked = !!pedOpts.fields.sire;
+      document.getElementById("f_showDam").checked = !!pedOpts.fields.dam;
+      document.getElementById("f_showOffspring").checked = !!pedOpts.fields.offspring;
       document.getElementById("f_showNotes").checked = !!pedOpts.fields.notes;
       document.getElementById("f_showCompetitions").checked = !!pedOpts.fields.competitions;
       document.getElementById("f_showMedals").checked = !!pedOpts.fields.medals;
+      document.getElementById("f_showAwardCups").checked = !!pedOpts.fields.awardCups;
+      document.getElementById("f_showAcquired").checked = !!pedOpts.fields.acquired;
+      document.getElementById("f_showFeedChange").checked = !!pedOpts.fields.feedChange;
+      document.getElementById("f_showHealth").checked = !!pedOpts.fields.health;
+      document.getElementById("f_showMovement").checked = !!pedOpts.fields.movement;
+      document.getElementById("f_showTraining").checked = !!pedOpts.fields.training;
+      document.getElementById("f_showDeaccession").checked = !!pedOpts.fields.deaccession;
+      document.getElementById("f_showHistory").checked = !!pedOpts.fields.history;
+      document.getElementById("f_showDocuments").checked = !!pedOpts.fields.documents;
       document.getElementById("f_showLines").checked = !!pedOpts.showLines;
       document.getElementById("f_highlightDuplicates").checked = !!pedOpts.highlightDuplicates;
     }
@@ -1250,6 +1414,101 @@
       }
     }
 
+    function updateHeaderInfo(type, value) {
+      if (type === "mode") pedOpts.headerInfoMode = value;
+      renderPedigreeSheet();
+    }
+
+    function updateHeaderField(field, checked) {
+      pedOpts.headerFields[field] = checked;
+      renderPedigreeSheet();
+    }
+
+    function updateFloatingInfoFont(value) {
+      const size = Number(value);
+      pedOpts.floatingInfo.fontSize = size;
+      const label = document.getElementById("val_birdInfoFontSize");
+      if (label) label.textContent = `${size}px`;
+      renderFloatingBirdInfo();
+    }
+
+    function toggleInfoLock() {
+      pedOpts.floatingInfo.locked = !pedOpts.floatingInfo.locked;
+      syncInfoLockUI();
+      renderFloatingBirdInfo();
+    }
+
+    function syncInfoLockUI() {
+      const locked = !!pedOpts.floatingInfo?.locked;
+      const btn = document.getElementById("headerInfoLock");
+      if (btn) {
+        btn.textContent = locked ? "🔒 Locked" : "🔓 Unlocked";
+        btn.className = locked ? "btn btn-sm btn-locked" : "btn btn-sm";
+      }
+    }
+
+    function getHeaderBirdInfo(bird) {
+      const f = pedOpts.headerFields || {};
+      return [
+        f.name && bird.name ? `Alias: ${bird.name}` : "",
+        f.sex && bird.sex ? `Sex: ${bird.sex}` : "",
+        f.strain && bird.strain ? `Strain: ${bird.strain}` : "",
+        f.colour && bird.colour ? `Colour: ${bird.colour}` : "",
+        f.dob && bird.dob ? `DOB: ${bird.dob}` : ""
+      ].filter(Boolean);
+    }
+
+    function renderFloatingBirdInfo() {
+      const el = document.getElementById("floatingBirdInfo");
+      if (!el) return;
+      const bird = findBirdById(getQueryBirdId()) || birds[0] || null;
+      const fi = pedOpts.floatingInfo || {};
+      if (!bird || pedOpts.headerInfoMode !== "floating") {
+        el.style.display = "none";
+        return;
+      }
+      el.style.display = "block";
+      el.className = "floating-bird-info" + (fi.locked ? " locked" : "");
+      el.style.left = `${fi.x ?? 2}%`;
+      el.style.top = `${fi.y ?? 12}%`;
+      el.style.width = `${fi.width ?? 230}px`;
+      el.style.setProperty("--bird-info-font-size", `${Number(fi.fontSize ?? 12)}px`);
+      const ringLine = pedOpts.headerFields?.ring !== false && bird.ring ? `<strong>${esc(bird.ring)}</strong>` : "";
+      const details = getHeaderBirdInfo(bird).map(esc).join("<br>");
+      el.innerHTML = `${ringLine}${ringLine && details ? "<br>" : ""}${details}`;
+      syncInfoLockUI();
+    }
+
+    (function setupInfoBoxDrag() {
+      let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+      document.addEventListener("pointerdown", (e) => {
+        const el = e.target.closest("#floatingBirdInfo");
+        if (!el || pedOpts.floatingInfo?.locked || e.target === el && e.offsetX > el.clientWidth - 18 && e.offsetY > el.clientHeight - 18) return;
+        dragging = true;
+        el.classList.add("dragging");
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX; startY = e.clientY;
+        origX = Number(pedOpts.floatingInfo.x ?? 2); origY = Number(pedOpts.floatingInfo.y ?? 12);
+      });
+      document.addEventListener("pointermove", (e) => {
+        if (!dragging || pedOpts.floatingInfo?.locked) return;
+        const sheet = document.getElementById("pedigreeSheet");
+        const rect = sheet.getBoundingClientRect();
+        pedOpts.floatingInfo.x = Math.max(0, Math.min(90, origX + (e.clientX - startX) / rect.width * 100));
+        pedOpts.floatingInfo.y = Math.max(0, Math.min(90, origY + (e.clientY - startY) / rect.height * 100));
+        renderFloatingBirdInfo();
+      });
+      document.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        const box = document.getElementById("floatingBirdInfo");
+        if (box) {
+          box.classList.remove("dragging");
+          if (!pedOpts.floatingInfo?.locked) pedOpts.floatingInfo.width = box.offsetWidth;
+        }
+      });
+    })();
+
     function updateFieldToggle(fieldKey, checked) {
       pedOpts.fields[fieldKey] = checked;
       renderPedigreeSheet();
@@ -1305,6 +1564,55 @@
         const tx = db.transaction("state", "readwrite");
         tx.objectStore("state").put(settings, "settings");
         alert("Pedigree preferences saved locally!");
+      }
+    }
+
+    function savePedigreeTemplate() {
+      const template = {
+        format: "solarence-pedigree-template",
+        version: 1,
+        pedigreeCustomizer: pedOpts
+      };
+      const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "pigeon-pedigree-template.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadPedigreeTemplate(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const imported = data && (data.pedigreeCustomizer || data.settings?.pedigreeCustomizer || data);
+        if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
+          throw new Error("This file does not contain a valid pedigree template.");
+        }
+        pedOpts = {
+          ...pedOpts,
+          ...imported,
+          floatingPhoto: { ...pedOpts.floatingPhoto, ...(imported.floatingPhoto || {}) },
+          fields: { ...pedOpts.fields, ...(imported.fields || {}) },
+          headerFields: { ...pedOpts.headerFields, ...(imported.headerFields || {}) },
+          floatingInfo: { ...pedOpts.floatingInfo, ...(imported.floatingInfo || {}) }
+        };
+        pedOpts.ancestorGenerations = Math.max(0, Math.min(6, Number(pedOpts.ancestorGenerations ?? 3)));
+        pedOpts.descendantGenerations = Math.max(0, Math.min(5, Number(pedOpts.descendantGenerations ?? 0)));
+        pedOpts.headerScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.headerScale ?? 1)));
+        pedOpts.textScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.textScale ?? 1)));
+        pedOpts.boxScale = Math.max(0.5, Math.min(2.5, Number(pedOpts.boxScale ?? 1)));
+        syncControlsFromOpts();
+        renderPedigreeSheet();
+        alert("Pedigree template loaded. Use Save Preferences to keep these settings in this loft.");
+      } catch (error) {
+        alert(`Could not load template: ${error.message}`);
+      } finally {
+        event.target.value = "";
       }
     }
 
@@ -1414,6 +1722,241 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    /* =========================================================
+       Index Parity Helpers: Age, Club Association, Transfer,
+       Parents/Offspring, Award Cups, Events & Documents
+       ========================================================= */
+
+    function escapeRegex(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function resolveClubAssociation(ringStr) {
+      const raw = (ringStr || "").trim();
+      if (!raw) return null;
+      const codes = Array.isArray(settings.clubCodes) && settings.clubCodes.length
+        ? settings.clubCodes
+        : DEFAULT_CLUB_CODES;
+
+      const pos = settings.clubCodePosition || "pre";
+      const sorted = codes
+        .filter((c) => c && String(c.code || "").trim() && String(c.org || "").trim())
+        .slice()
+        .sort((a, b) => String(b.code).trim().length - String(a.code).trim().length);
+
+      const tokens = raw.split(/[\s\-_./]+/).filter(Boolean);
+
+      for (const entry of sorted) {
+        const codeUpper = String(entry.code).trim().toUpperCase();
+        const orgClean = String(entry.org).trim().replace(/\s*\([^)]*\)\s*$/, "").trim();
+
+        if (pos === "pre") {
+          if (tokens.length >= 2 && tokens[0].toUpperCase() === codeUpper) {
+            return orgClean;
+          }
+          const re = new RegExp("^" + escapeRegex(codeUpper) + "(?=[\\s\\-_./0-9])", "i");
+          if (re.test(raw)) return orgClean;
+        } else if (pos === "post") {
+          if (tokens.length >= 2 && tokens[tokens.length - 1].toUpperCase() === codeUpper) {
+            return orgClean;
+          }
+          const re = new RegExp("(?<=[\\s\\-_./0-9])" + escapeRegex(codeUpper) + "$", "i");
+          if (re.test(raw)) return orgClean;
+        } else if (pos === "mid") {
+          if (tokens.length >= 3) {
+            const middleTokens = tokens.slice(1, -1).map((t) => t.toUpperCase());
+            if (middleTokens.includes(codeUpper)) return orgClean;
+          }
+          const re = new RegExp("[0-9]+[\\s\\-_./]*" + escapeRegex(codeUpper) + "[\\s\\-_./]*[0-9]+", "i");
+          if (re.test(raw)) return orgClean;
+        }
+      }
+      return null;
+    }
+
+    function parseIsoDateParts(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return null;
+      const m = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+    }
+
+    function daysInMonth(year, month1Based) {
+      return new Date(year, month1Based, 0).getDate();
+    }
+
+    function calculateAgeYMD(dobStr, endDateStr) {
+      const birth = parseIsoDateParts(dobStr);
+      if (!birth) return null;
+      let end;
+      if (endDateStr) end = parseIsoDateParts(endDateStr);
+      if (!end) {
+        const now = new Date();
+        end = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+      }
+      let years = end.year - birth.year;
+      let months = end.month - birth.month;
+      let days = end.day - birth.day;
+      if (days < 0) {
+        months -= 1;
+        const prevMonth = end.month === 1 ? 12 : end.month - 1;
+        const prevYear = end.month === 1 ? end.year - 1 : end.year;
+        days += daysInMonth(prevYear, prevMonth);
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      if (years < 0 || (years === 0 && months < 0) || (years === 0 && months === 0 && days < 0)) {
+        return "0 years, 0 months, 0 days";
+      }
+      const yLabel = years === 1 ? "year" : "years";
+      const mLabel = months === 1 ? "month" : "months";
+      const dLabel = days === 1 ? "day" : "days";
+      return `${years} ${yLabel}, ${months} ${mLabel}, ${days} ${dLabel}`;
+    }
+
+    function getBirdAgeDisplay(bird) {
+      if (!bird || !bird.dob) return "";
+      const isNotOwned = (bird.owned || "Yes") === "No";
+      const cutoffDate = isNotOwned && bird.relinquishedDate ? bird.relinquishedDate : null;
+      const ymd = calculateAgeYMD(bird.dob, cutoffDate);
+      if (!ymd) return bird.dob;
+      return cutoffDate ? `${ymd} (to ${cutoffDate})` : ymd;
+    }
+
+    function getTransferSummary(bird) {
+      if (!bird) return "";
+      const parts = [];
+      if ((bird.owner || "").trim()) parts.push(`Owner: ${bird.owner.trim()}`);
+      if ((bird.salePrice || "").trim()) parts.push(`Price: ${bird.salePrice.trim()}`);
+      if ((bird.relinquishedDate || "").trim()) parts.push(`Relinquished: ${bird.relinquishedDate.trim()}`);
+      if ((bird.formerOwnerNotes || "").trim()) parts.push(`Transfer Notes: ${bird.formerOwnerNotes.trim()}`);
+      return parts.join(" • ");
+    }
+
+    function getOffspringSummary(bird) {
+      if (!bird) return "";
+      const unk = ((settings.unknownParentPlaceholder || "?").trim() || "?").toLowerCase();
+      const bRing = (bird.ring || "").trim().toLowerCase();
+      const bName = (bird.name || "").trim().toLowerCase();
+      const explicitIds = Array.isArray(bird.offspringIds) ? bird.offspringIds : [];
+      const seen = new Set();
+      const labels = [];
+
+      for (const oid of explicitIds) {
+        const ob = findBirdById(oid);
+        if (ob && ob.id !== bird.id && !seen.has(ob.id)) {
+          seen.add(ob.id);
+          labels.push(ob.ring || ob.name || ob.id);
+        }
+      }
+      for (const candidate of birds) {
+        if (candidate.id === bird.id || seen.has(candidate.id)) continue;
+        const matchesId = candidate.sireId === bird.id || candidate.damId === bird.id;
+        const sTxt = (candidate.sire || "").trim().toLowerCase();
+        const dTxt = (candidate.dam || "").trim().toLowerCase();
+        const matchesText =
+          (bRing && bRing !== unk && (sTxt === bRing || dTxt === bRing)) ||
+          (bName && bName !== unk && (sTxt === bName || dTxt === bName));
+        if (matchesId || matchesText) {
+          seen.add(candidate.id);
+          labels.push(candidate.ring || candidate.name || candidate.id);
+        }
+      }
+      return labels.join(", ");
+    }
+
+    function isBirdAwardWinner(bird) {
+      if (!bird || !Array.isArray(bird.events)) return false;
+      return bird.events.some((e) => {
+        if (!e) return false;
+        if (e.type === "Competition" && e.placement) return true;
+        if (e.type === "Acquired" && e.subtype === "Won") return true;
+        return false;
+      });
+    }
+
+    function getAwardCupHtml(bird) {
+      if (!pedOpts.fields.awardCups) return "";
+      return isBirdAwardWinner(bird) ? ' <span class="placement-medal" title="Award winner">🏆</span>' : "";
+    }
+
+    function formatEventLinesByType(bird, eventType) {
+      if (!bird || !Array.isArray(bird.events)) return [];
+      const list = bird.events
+        .filter((ev) => ev && ev.type === eventType)
+        .slice()
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+      return list.map((ev) => {
+        const parts = [];
+        const add = (label, val) => {
+          if (val !== undefined && val !== null && String(val).trim() !== "") {
+            parts.push(`${label}: ${String(val).trim()}`);
+          }
+        };
+
+        if (eventType === "Acquired") {
+          if (ev.subtype) parts.push(ev.subtype);
+          if (ev.date) add("Date", ev.date);
+          if (ev.incubation) add("Incubation", `${ev.incubation} days`);
+          if (ev.price) add("Price", ev.price);
+          if (ev.whatFor) add("For", ev.whatFor);
+          if (ev.fromWhere) add("From", ev.fromWhere);
+          if (ev.whereWon) add("Where Won", ev.whereWon);
+          if (ev.fromWho) add("From Who", ev.fromWho);
+          if (ev.why) add("Why", ev.why);
+          if (ev.notes) add("Notes", ev.notes);
+        } else if (eventType === "Feed Change") {
+          add("Former", ev.formerFeed);
+          add("Current", ev.currentFeed);
+          add("Date", ev.date);
+          add("Reason", ev.reason);
+        } else if (eventType === "Health Update") {
+          add("Note", ev.healthNote);
+          add("Date", ev.date);
+          if (ev.time) add("Time", ev.time);
+        } else if (eventType === "Movement") {
+          add("From", ev.from);
+          add("To", ev.to);
+          add("Date", ev.date);
+          if (ev.time) add("Time", ev.time);
+          add("Why", ev.reason);
+        } else if (eventType === "Training") {
+          add("Kind", ev.kind);
+          add("Duration", ev.duration);
+          add("Date", ev.date);
+          if (ev.time) add("Time", ev.time);
+        } else if (eventType === "Deaccession") {
+          if (ev.subtype) parts.push(ev.subtype);
+          if (ev.date) add("Date", ev.date);
+          if (ev.price) add("Price", ev.price);
+          if (ev.where) add("Where", ev.where);
+          if (ev.toWhom) add("To", ev.toWhom);
+          if (ev.whatFor) add("For", ev.whatFor);
+          if (ev.lastSeen) add("Last Seen", ev.lastSeen);
+          if (ev.why) add("Why", ev.why);
+          if (ev.notes) add("Notes", ev.notes);
+          if (ev.time) add("Time", ev.time);
+        } else if (eventType === "History") {
+          add("Note", ev.notes);
+          add("Source", ev.source);
+          add("Date", ev.date);
+        }
+
+        return parts.join(" • ");
+      }).filter(Boolean);
+    }
+
+    function getDocumentsSummary(bird) {
+      if (!bird || !Array.isArray(bird.documents) || bird.documents.length === 0) return "";
+      const names = bird.documents
+        .map((d, idx) => (d && (d.name || d.url)) ? (d.name || `Doc ${idx + 1}`) : "")
+        .filter(Boolean);
+      return names.join(", ");
     }
 
     /* =========================================================
@@ -1575,10 +2118,34 @@
       if (pedOpts.fields.strain && b.strain) lines.push(`<div class="node-line"><strong>Strain:</strong> ${esc(b.strain)}</div>`);
       if (pedOpts.fields.colour && b.colour) lines.push(`<div class="node-line"><strong>Colour:</strong> ${esc(b.colour)}</div>`);
       if (pedOpts.fields.dob && b.dob) lines.push(`<div class="node-line"><strong>DOB:</strong> ${esc(b.dob)}</div>`);
+      if (pedOpts.fields.age && b.dob) {
+        const ageDisp = getBirdAgeDisplay(b);
+        if (ageDisp) lines.push(`<div class="node-line"><strong>Age:</strong> ${esc(ageDisp)}</div>`);
+      }
+      if (pedOpts.fields.club) {
+        const clubAssoc = resolveClubAssociation(b.ring);
+        if (clubAssoc) lines.push(`<div class="node-line"><strong>Club:</strong> ${esc(clubAssoc)}</div>`);
+      }
       if (pedOpts.fields.loft && b.loft) lines.push(`<div class="node-line"><strong>Loft:</strong> ${esc(b.loft)}</div>`);
       if (pedOpts.fields.status) {
         const st = `${b.living || "Yes"} • Owned: ${b.owned || "Yes"}`;
         lines.push(`<div class="node-line"><strong>Status:</strong> ${esc(st)}</div>`);
+      }
+      if (pedOpts.fields.transfer) {
+        const tr = getTransferSummary(b);
+        if (tr) lines.push(`<div class="node-line"><strong>Transfer:</strong> ${esc(tr)}</div>`);
+      }
+      if (pedOpts.fields.sire) {
+        const sVal = b.sire || unk;
+        lines.push(`<div class="node-line"><strong>Sire:</strong> ${esc(sVal)}</div>`);
+      }
+      if (pedOpts.fields.dam) {
+        const dVal = b.dam || unk;
+        lines.push(`<div class="node-line"><strong>Dam:</strong> ${esc(dVal)}</div>`);
+      }
+      if (pedOpts.fields.offspring) {
+        const offStr = getOffspringSummary(b);
+        if (offStr) lines.push(`<div class="node-line"><strong>Offspring:</strong> ${esc(offStr)}</div>`);
       }
       if (pedOpts.fields.notes && b.notes) {
         lines.push(`<div class="node-notes"><strong>Notes:</strong> ${esc(b.notes)}</div>`);
@@ -1596,8 +2163,38 @@
         }
       }
 
+      const eventCategories = [
+        { key: "acquired", type: "Acquired", label: "Acquired" },
+        { key: "feedChange", type: "Feed Change", label: "Feed" },
+        { key: "health", type: "Health Update", label: "Health" },
+        { key: "movement", type: "Movement", label: "Movement" },
+        { key: "training", type: "Training", label: "Training" },
+        { key: "deaccession", type: "Deaccession", label: "Deaccession" },
+        { key: "history", type: "History", label: "History" }
+      ];
+
+      eventCategories.forEach((cat) => {
+        if (!pedOpts.fields[cat.key]) return;
+        const evLines = formatEventLinesByType(b, cat.type);
+        if (evLines.length > 0) {
+          lines.push(
+            `<div class="node-competitions">` +
+              evLines.map((txt) => `<div class="competition-line"><strong>${esc(cat.label)}:</strong> ${esc(txt)}</div>`).join("") +
+            `</div>`
+          );
+        }
+      });
+
+      if (pedOpts.fields.documents) {
+        const docsSummary = getDocumentsSummary(b);
+        if (docsSummary) {
+          lines.push(`<div class="node-line"><strong>Documents:</strong> ${esc(docsSummary)}</div>`);
+        }
+      }
+
       const ringTitle = pedOpts.fields.ring ? (b.ring || b.name || unk) : (b.name || b.ring || unk);
       const medalsHtml = pedOpts.fields.medals ? getMedalsHtml(b) : "";
+      const awardCupHtml = getAwardCupHtml(b);
       const photoUrl = pedOpts.fields.image && b.photos && b.photos.length > 0 ? b.photos[0].url : "";
       const hasExternalPhoto = Boolean(photoUrl);
 
@@ -1605,7 +2202,7 @@
         <div class="bird-slot ${hasExternalPhoto ? "with-external-photo" : ""}" data-bird-id="${esc(b.id)}">
           <div class="node-card ${sexClass}${isDuplicate ? " duplicate" : ""}" onclick="window.location.href='pedigree.html?id=${encodeURIComponent(b.id)}'">
             <div class="node-role">${esc(slot.role)}</div>
-            <div class="node-ring">${esc(ringTitle)}${medalsHtml}</div>
+            <div class="node-ring">${esc(ringTitle)}${medalsHtml}${awardCupHtml}</div>
             ${lines.join("")}
           </div>
           ${hasExternalPhoto ? `
@@ -1856,6 +2453,7 @@
     function renderPedigreeSheet() {
       applyThemeAndPageStyle();
       renderFloatingPhoto();
+      renderFloatingBirdInfo();
 
       const birdId = getQueryBirdId();
       const rootBird = findBirdById(birdId) || birds[0] || null;
@@ -1871,22 +2469,16 @@
       const cols = buildColumns(rootBird);
       const dupeIds = pedOpts.highlightDuplicates ? collectDuplicateBirdIds(cols) : new Set();
 
-      const subjectBits = [
-        rootBird.ring || "No Ring",
-        rootBird.name ? `"${rootBird.name}"` : "",
-        rootBird.sex ? `(${rootBird.sex})` : "",
-        rootBird.strain ? `Strain: ${rootBird.strain}` : "",
-        rootBird.colour ? `Colour: ${rootBird.colour}` : "",
-        rootBird.dob ? `DOB: ${rootBird.dob}` : ""
-      ].filter(Boolean).join(" • ");
-
+      const headerInfo = getHeaderBirdInfo(rootBird).join(" • ");
+      const headerRing = pedOpts.headerFields?.ring !== false && rootBird.ring ? rootBird.ring : "";
+      const lineageTitle = `${rootBird.ring || "Bird"} Lineage`;
       content.innerHTML = `
         <div class="sheet-header">
           <div>
             <h1 class="sheet-loft">${esc(pedOpts.loftName)}</h1>
-            <div class="sheet-subject"><strong>Lineage:</strong> ${esc(subjectBits)}</div>
+            ${pedOpts.headerInfoMode !== "floating" && (headerRing || headerInfo) ? `<div class="sheet-subject">${headerRing ? `<strong>${esc(headerRing)}</strong>` : ""}${headerRing && headerInfo ? "<br>" : ""}${esc(headerInfo)}</div>` : ""}
           </div>
-          <span class="sheet-badge">${cols.length} Generation${cols.length === 1 ? "" : "s"} • A4</span>
+          <span class="lineage-title-box">${esc(lineageTitle)}</span>
         </div>
 
         <div class="gen-grid">
@@ -1897,6 +2489,7 @@
             </div>
           `).join("")}
         </div>
+        <div class="sheet-footer">Generated by Solarence's Pigeon Loft Management System (c) 2026 Solarence - software distributed under freely subject to license terms</div>
       `;
 
       // Connector lines are measured from real DOM box positions,

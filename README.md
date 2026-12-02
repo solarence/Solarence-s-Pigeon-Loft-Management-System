@@ -15,6 +15,12 @@ Help maintain racing pigeon loft records and generate family trees.
 - Dark mode, theme colours (hex or Pantone-style swatches), font choices and a custom corner icon
 - Backup and restore that merges without creating duplicates
 - Password-protected, so it is safe to make web-facing
+## Screenshots
+
+- Fully Customisable Pedigree Reports (some examples):
+<img width="305" height="430" alt="image" src="https://github.com/user-attachments/assets/7a34a3b4-2d64-4ecb-bacc-107fa88d58e8" />
+<img width="305" height="430" alt="image" src="https://github.com/user-attachments/assets/7d323116-6c9e-40cf-90b9-1e266acc4142" />
+<img width="430" height="305" alt="image" src="https://github.com/user-attachments/assets/851695f6-01f2-4117-8610-77c66d4b1a73" />
 
 ## What's new in 1.1
 
